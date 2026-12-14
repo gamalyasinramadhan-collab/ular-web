@@ -1,105 +1,183 @@
-const ROBOFLOW_CONFIG = {
-  apiKey: "K7ce7ZVzoLF5O0URWUWF", // disarankan dipindah ke env / proxy saat produksi
-  modelEndpoint: "https://detect.roboflow.com/gamals-workspace-j10lj/ularlah-2-yolo11s-t1"
-};
-
-const EMERGENCY_CONTACTS = [
-  { name: "JBPM HQ Penang", phone: "04-261 4444" },
-  { name: "BBP George Town", phone: "04-224 4444" },
-  { name: "BBP Bayan Lepas", phone: "04-643 4444" },
-  { name: "BBP Butterworth", phone: "04-331 4444" }
-];
-
-const MEDICAL_DATABASE = [
+// Database Spesies Ular Umum di Bandung & Jawa Barat (Referensi SABU Bio Farma Indonesia)
+const SNAKE_SPECIES_BANDUNG = [
   {
-    species: "Naja kaouthia (Monocled Cobra)",
-    category: "Berbisa Tinggi",
-    venom: "Neurotoksin",
-    antidote: "Monovalent Cobra Antivenom / SABU",
-    dose: "10 Vial (IV Infusion)",
-    stock: "RS Penang (15 Vial), RS Seberang Jaya (8 Vial)"
+    id: "naja-sputatrix",
+    commonName: "Ular Kobra Jawa (Sendok)",
+    scientificName: "Naja sputatrix",
+    dangerLevel: "BERBISA TINGGI (MEMATIKAN)",
+    dangerColor: "rose",
+    venomType: "Neurotoksik & Sitotoksik",
+    antivenom: "SABU Polivalen (Bio Farma) / Antivenom Naja",
+    habitat: "Pemukiman pinggiran Bandung, persawahan, kebun, selokan",
+    description: "Mampu mengembangkan tudung leher dan menyemburkan bisa ke arah mata saat terancam. Sering ditemukan di sekitar rumah warga di Bandung Timur & Selatan.",
+    firstAid: [
+      "Imobilisasi anggota tubuh yang tergigit menggunakan bidai kayu/kardus agar tidak banyak bergerak.",
+      "Jika bisa mengenai mata, segera bilas dengan air bersih mengalir selama minimal 15 menit.",
+      "Segera bawa ke IGD RSUP Dr. Hasan Sadikin (RSHS) atau RSUD Bandung Kiwari untuk pemberian SABU."
+    ]
   },
   {
-    species: "Ophiophagus hannah (King Cobra)",
-    category: "Berbisa Sangat Tinggi",
-    venom: "Neurotoksin & Cardiotoksin",
-    antidote: "King Cobra Antivenom",
-    dose: "10 - 15 Vial (IV Infusion)",
-    stock: "RS Penang (6 Vial)"
+    id: "bungarus-candidus",
+    commonName: "Ular Weling",
+    scientificName: "Bungarus candidus",
+    dangerLevel: "BERBISA TINGGI (MEMATIKAN)",
+    dangerColor: "rose",
+    venomType: "Neurotoksik Kuat (Presinaptik & Postsinaptik)",
+    antivenom: "SABU Polivalen (Bio Farma) + Dukungan Ventilator ICU",
+    habitat: "Area lembap, dekat aliran sungai Cikapundung/Citarum, sawah",
+    description: "Memiliki pola belang hitam-putih kontras. Aktif pada malam hari (nokturnal) dan gigitannya sering kali tidak terasa nyeri pada awalnya namun memicu kelumpuhan pernapasan.",
+    firstAid: [
+      "Jangan menunggu munculnya rasa sakit; gejala kelumpuhan otot mata dan napas dapat muncul tertunda.",
+      "Lakukan pembidaian (pressure immobilization) dan segera rujuk ke RS dengan fasilitas ICU seperti RSHS Bandung.",
+      "Pantau kesadaran serta frekuensi napas korban selama perjalanan menuju IGD."
+    ]
   },
   {
-    species: "Trimeresurus purpureomaculatus (Shore Pit Viper)",
-    category: "Berbisa Tinggi",
-    venom: "Hemotoksin",
-    antidote: "Green Pit Viper Antivenom",
-    dose: "5 Vial (IV Infusion)",
-    stock: "RS Seberang Jaya (10 Vial), RS Kepala Batas (5 Vial)"
+    id: "bungarus-fasciatus",
+    commonName: "Ular Welang",
+    scientificName: "Bungarus fasciatus",
+    dangerLevel: "BERBISA TINGGI (MEMATIKAN)",
+    dangerColor: "rose",
+    venomType: "Neurotoksik",
+    antivenom: "SABU Polivalen (Bio Farma)",
+    habitat: "Rawa, kebun, area perbukitan Bandung Utara & Selatan",
+    description: "Tubuh berpenampang segitiga dengan belang kuning-hitam melingkar penuh hingga ke perut. Umumnya pemalu pada siang hari namun sangat berbahaya jika terinjak.",
+    firstAid: [
+      "Tenangkan korban agar detak jantung tidak memacu penyebaran bisa melalui aliran limfatik.",
+      "Pasang bidai pada ekstremitas yang tergigit dan posisikan sejajar jantung.",
+      "Segera hubungi Bandung Siaga 112 atau langsung menuju IGD RS rujukan terdekat."
+    ]
   },
   {
-    species: "Calloselasma rhodostoma (Malayan Pit Viper)",
-    category: "Berbisa Tinggi",
-    venom: "Hemotoksin & Nekrotik",
-    antidote: "Malayan Pit Viper Antivenom",
-    dose: "5 Vial (IV Infusion)",
-    stock: "RS Kepala Batas (8 Vial), RS Penang (5 Vial)"
+    id: "calloselasma-rhodostoma",
+    commonName: "Ular Tanah (Bandotan Puspa)",
+    scientificName: "Calloselasma rhodostoma",
+    dangerLevel: "BERBISA TINGGI",
+    dangerColor: "rose",
+    venomType: "Hemotoksik (Gangguan Pembekuan Darah)",
+    antivenom: "SABU Polivalen (Bio Farma Bandung)",
+    habitat: "Serasah daun kering, kebun teh/kopi, hutan pinus Lembang & Ciwidey",
+    description: "Berkamuflase sangat baik di atas daun kering dengan pola segitiga cokelat gelap. Salah satu penyebab utama kasus gigitan ular di perkebunan Jawa Barat.",
+    firstAid: [
+      "Jaga bagian tubuh yang tergigit tetap diam dan jangan ditekan atau disayat.",
+      "Lepaskan cincin/gelang karena gigitan memicu pembengkakan hebat dan perdarahan lokal.",
+      "Bawa segera ke IGD rumah sakit rujukan untuk pemeriksaan pembekuan darah (WBCT) dan pemberian SABU."
+    ]
   },
   {
-    species: "Bungarus candidus (Malayan Krait)",
-    category: "Berbisa Tinggi",
-    venom: "Neurotoksin Pre-sinaptik",
-    antidote: "Malayan Krait Antivenom / Polyvalent Elapid",
-    dose: "10 Vial (IV Infusion)",
-    stock: "RS Penang (4 Vial)"
+    id: "trimeresurus-albolabris",
+    commonName: "Ular Hijau Ekor Merah (Bangkai Laut)",
+    scientificName: "Trimeresurus albolabris",
+    dangerLevel: "BERBISA MENENGAH–TINGGI",
+    dangerColor: "amber",
+    venomType: "Hemotoksik",
+    antivenom: "Observasi Medis & Terapi Suportif / SABU Sesuai Indikasi Dokter",
+    habitat: "Pepohonan, semak belukar, taman rumah di kawasan Dago, Lembang, Ciumbuleuit",
+    description: "Berwarna hijau cerah dengan ujung ekor kemerahan. Sering bertengger di dahan rendah sehingga berisiko menggigit tangan atau wajah saat berkebun.",
+    firstAid: [
+      "Cuci lembut area sekitar luka dengan air mengalir tanpa digosok keras.",
+      "Imobilisasi bagian tubuh yang tergigit dan hindari konsumsi obat pereda nyeri pengencer darah (aspirin/ibuprofen).",
+      "Periksakan segera ke IGD rumah sakit untuk pemantauan pembengkakan dan profil koagulasi."
+    ]
   },
   {
-    species: "Malayopython reticulatus (Reticulated Python)",
-    category: "Tidak Berbisa",
-    venom: "Tidak Berbisa (Risiko Infeksi Luka)",
-    antidote: "Perawatan Luka & Tetanus Toxoid",
-    dose: "Irigrasi Luka + Tetanus sesuai indikasi",
-    stock: "Tersedia di Semua Rumah Sakit"
-  },
-  {
-    species: "Ahaetulla prasina (Oriental Whip Snake)",
-    category: "Berbisa Ringan",
-    venom: "Neurotoksin / Sitotoksin Ringan",
-    antidote: "Simptomatik / Observasi",
-    dose: "Observasi Klinis 4 - 6 Jam",
-    stock: "Tersedia di Semua Rumah Sakit"
+    id: "malayopython-reticulatus",
+    commonName: "Ular Sanca Kembang (Piton)",
+    scientificName: "Malayopython reticulatus",
+    dangerLevel: "TIDAK BERBISA (LILITAN KUAT)",
+    dangerColor: "emerald",
+    venomType: "Non-Venomous (Tidak Berbisa)",
+    antivenom: "Tidak Memerlukan Antivenom (Perawatan Luka & Anti-Tetanus)",
+    habitat: "Gorong-gorong perkotaan Bandung, sungai, plafon rumah, kandang ternak",
+    description: "Tidak memiliki bisa, namun ukuran besarnya memiliki kekuatan lilitan dan gigitan gigi melengkung ke dalam yang dapat menyebabkan robekan jaringan.",
+    firstAid: [
+      "Jika terjadi lilitan, lepaskan mulai dari bagian ujung ekor ular terlebih dahulu, jangan menarik bagian kepala.",
+      "Bersihkan luka gigitan dengan antiseptik dan periksakan ke fasilitas kesehatan untuk pencegahan infeksi/tetanus.",
+      "Hubungi Diskar PB Kota Bandung (022) 7207113 untuk evakuasi ular berukuran besar."
+    ]
   }
 ];
 
-const RELEASE_SITES = [
+// Fasilitas Rumah Sakit Rujukan SABU & Pos Diskar PB di Kota Bandung & Bandung Raya
+const BANDUNG_FACILITIES = [
   {
-    name: "Taman Negara Pulau Pinang (Teluk Bahang)",
-    suitableFor: "Sawa Batik, Tedung, Ular Pucuk",
-    zoneStatus: "Jauh dari permukiman (Direkomendasikan)",
-    distance: "22 km dari George Town",
-    lat: 5.4600,
-    lon: 100.1983
+    name: "RSUP Dr. Hasan Sadikin (RSHS) Bandung",
+    type: "hospital",
+    category: "RS Rujukan Utama Provinsi (SABU Lengkap)",
+    address: "Jl. Pasteur No. 38, Pasteur, Kec. Sukajadi, Kota Bandung",
+    phone: "(022) 2034953",
+    lat: -6.8979,
+    lng: 107.5989,
+    status: "IGD 24 Jam • Stok SABU Polivalen Prioritas"
   },
   {
-    name: "Hutan Simpan Cherok Tokun (Bukit Mertajam)",
-    suitableFor: "Ular Kapak, Katam, Sawa",
-    zoneStatus: "Hutan kawasan Seberang Perai",
-    distance: "28 km dari George Town",
-    lat: 5.3621,
-    lon: 100.4908
+    name: "RSUD Bandung Kiwari",
+    type: "hospital",
+    category: "RSUD Kota Bandung",
+    address: "Jl. KH. Wahid Hasyim No. 311, Situsaeur, Kec. Bojongloa Kidul, Kota Bandung",
+    phone: "(022) 86037777",
+    lat: -6.9392,
+    lng: 107.5964,
+    status: "IGD 24 Jam • Layanan Kegawatdaruratan"
   },
   {
-    name: "Hutan Lipur Bukit Panchor (Nibong Tebal)",
-    suitableFor: "Sawa, Ular Air, Bisa Sedang",
-    zoneStatus: "Kawasan selatan",
-    distance: "45 km dari George Town",
-    lat: 5.1581,
-    lon: 100.4870
+    name: "RS Santo Borromeus",
+    type: "hospital",
+    category: "RS Rujukan Bandung Utara",
+    address: "Jl. Ir. H. Juanda No. 100, Lebakgede, Kec. Coblong, Kota Bandung",
+    phone: "(022) 2552000",
+    lat: -6.8942,
+    lng: 107.6138,
+    status: "IGD 24 Jam • Penanganan Trauma & Gigitan"
   },
   {
-    name: "Hutan Simpan Pantai Acheh (Balik Pulau)",
-    suitableFor: "Tedung Selar / Kapak Bakau",
-    zoneStatus: "Zona konservasi terpencil",
-    distance: "30 km dari George Town",
-    lat: 5.4200,
-    lon: 100.1800
+    name: "RS Al Islam Bandung",
+    type: "hospital",
+    category: "RS Rujukan Bandung Timur",
+    address: "Jl. Soekarno-Hatta No. 644, Manjahlega, Kec. Rancasari, Kota Bandung",
+    phone: "(022) 7562046",
+    lat: -6.9428,
+    lng: 107.6695,
+    status: "IGD 24 Jam • Layanan Darurat Bandung Timur"
+  },
+  {
+    name: "RSUD Al Ihsan Provinsi Jawa Barat",
+    type: "hospital",
+    category: "RS Rujukan Kabupaten Bandung",
+    address: "Jl. Ki Astramanggala, Baleendah, Kab. Bandung",
+    phone: "(022) 5940872",
+    lat: -7.0046,
+    lng: 107.6258,
+    status: "IGD 24 Jam • Rujukan Bandung Selatan"
+  },
+  {
+    name: "Mako Diskar PB Kota Bandung (Damkar Pusat)",
+    type: "rescue",
+    category: "Tim Rescue & Evakuasi Satwa Liar",
+    address: "Jl. Sukabumi No. 17, Kacapiring, Kec. Batununggal, Kota Bandung",
+    phone: "(022) 7207113",
+    lat: -6.9168,
+    lng: 107.6322,
+    status: "Siaga 24 Jam • Unit Penyelamatan Hewan Berbisa"
+  },
+  {
+    name: "UPT Diskar PB Wilayah Timur (Ujungberung)",
+    type: "rescue",
+    category: "Pos Evakuasi Bandung Timur",
+    address: "Jl. A.H. Nasution, Cigending, Kec. Ujungberung, Kota Bandung",
+    phone: "112",
+    lat: -6.9135,
+    lng: 107.7024,
+    status: "Siaga 24 Jam • Respon Cepat Wilayah Timur"
+  },
+  {
+    name: "UPT Diskar PB Wilayah Selatan (Tegallega)",
+    type: "rescue",
+    category: "Pos Evakuasi Bandung Selatan",
+    address: "Jl. Astana Anyar / Kawasan Tegallega, Kota Bandung",
+    phone: "112",
+    lat: -6.9355,
+    lng: 107.6039,
+    status: "Siaga 24 Jam • Respon Cepat Wilayah Selatan"
   }
 ];
