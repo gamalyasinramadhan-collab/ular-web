@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SerpentGuard — Deteksi & Manajemen Respons Ular</title>
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    body { background-color: #090d16; color: #f8fafc; }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.78);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-nav {
+      background: rgba(9, 13, 22, 0.82);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navbar -->
+  <header class="glass-nav sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition">
+          <i data-lucide="shield-alert" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <span class="font-bold text-base tracking-tight text-white block leading-none">SerpentGuard</span>
+          <span class="text-[11px] text-slate-400 font-medium">Real-Time Vision & Response Suite</span>
+        </div>
+      </button>
+
+      <nav class="hidden md:flex items-center gap-2">
+        <button data-nav="home" onclick="navigateTo('home')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Beranda</button>
+        <button data-nav="user" onclick="navigateTo('user')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Mode Awam</button>
+        <button data-nav="medical" onclick="navigateTo('medical')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Medical Care</button>
+        <button data-nav="firefighter" onclick="navigateTo('firefighter')" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition">Firefighter</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          YOLO Vision Ready
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+    <!-- ================= VIEW 1: LANDING / HOME ================= -->
+    <section id="view-home" class="space-y-10">
+      <div class="relative overflow-hidden rounded-3xl glass-card p-6 sm:p-10 lg:p-12">
+        <div class="absolute -top-24 -right-24 w-80 h-80 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative max-w-3xl space-y-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            Sistem Terintegrasi Deteksi, Klinis & Evakuasi
+          </div>
+          <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.15]">
+            Deteksi Ular Real-Time &amp; Koordinasi Respons Cepat
+          </h1>
+          <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+            Pilih modul sesuai peran Anda: identifikasi visual langsung lewat kamera bagi masyarakat umum,
+            referensi venom &amp; antivenom untuk tenaga medis, serta pemetaan zona pelepasliaran aman untuk tim rescue.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 Role Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1 -->
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-emerald-400/40 transition group">
+          <div class="space-y-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="camera" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-white">Mode User / Awam</h2>
+              <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">
+                Kamera deteksi langsung dengan *bounding box*, panduan pertolongan pertama gigitan, dan kontak darurat terdekat.
+              </p>
+            </div>
+          </div>
+          <button onclick="navigateTo('user')" class="mt-6 w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>Buka Mode Awam</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+          </button>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-sky-400/40 transition group">
+          <div class="space-y-4">
+            <div class="w-12 h-12 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+              <i data-lucide="stethoscope" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-white">Mode Medical Care</h2>
+              <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">
+                Database klasifikasi *venom*, rekomendasi antidot/SABU, ketersediaan stok rumah sakit, dan asisten klinis.
+              </p>
+            </div>
+          </div>
+          <button onclick="navigateTo('medical')" class="mt-6 w-full py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>Buka Medical Care</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+          </button>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-amber-400/40 transition group">
+          <div class="space-y-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="flame" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-white">Mode Firefighter</h2>
+              <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">
+                Peta interaktif lokasi hutan simpan/pelepasan, kesesuaian habitat, navigasi rute, dan *checklist* SOP lapangan.
+              </p>
+            </div>
+          </div>
+          <button onclick="navigateTo('firefighter')" class="mt-6 w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>Buka Mode Firefighter</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: MODE USER / AWAM ================= -->
+    <section id="view-user" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Mode Awam</span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-0.5">Deteksi Ular Real-Time</h1>
+        </div>
+        <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium text-slate-200 inline-flex items-center gap-2 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          Kembali
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Camera Feed -->
+        <div class="lg:col-span-2 glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="video" class="w-5 h-5 text-emerald-400"></i>
+              <h2 class="font-semibold text-white">Kamera Deteksi Live</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-start-cam" onclick="startCameraDetection()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                Mulai Kamera
+              </button>
+              <button id="btn-stop-cam" onclick="stopCameraDetection()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="square" class="w-4 h-4"></i>
+                Stop
+              </button>
+            </div>
+          </div>
+
+          <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-white/10 aspect-video flex items-center justify-center">
+            <video id="video-feed" class="hidden" playsinline autoplay muted></video>
+            <canvas id="canvas-overlay" class="w-full h-full object-contain"></canvas>
+            <div id="cam-placeholder" class="text-center p-6 space-y-2">
+              <i data-lucide="scan-line" class="w-10 h-10 text-slate-500 mx-auto"></i>
+              <p class="text-sm text-slate-400">Klik <span class="text-emerald-400 font-semibold">Mulai Kamera</span> untuk mengaktifkan deteksi *real-time*.</p>
+              <p id="cam-status" class="text-xs text-slate-500">Status: Idle</p>
+            </div>
+          </div>
+
+          <!-- Live Detection Badges -->
+          <div id="detection-results" class="flex flex-wrap gap-2 min-h-[28px]">
+            <span class="text-xs text-slate-400">Belum ada objek terdeteksi.</span>
+          </div>
+        </div>
+
+        <!-- Emergency & First Aid -->
+        <div class="space-y-6">
+          <div class="glass-card rounded-2xl p-5 border-rose-500/25 space-y-3">
+            <div class="flex items-center gap-2 text-rose-400 font-semibold">
+              <i data-lucide="phone-call" class="w-5 h-5"></i>
+              <span>Darurat Utama: 999</span>
+            </div>
+            <p class="text-xs text-slate-400">Pos &amp; Balai Bomba Terdekat:</p>
+            <ul id="emergency-list" class="space-y-2 text-sm text-slate-200"></ul>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 border-amber-500/25 space-y-3">
+            <div class="flex items-center gap-2 text-amber-400 font-semibold">
+              <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+              <span>Pertolongan Pertama Gigitan</span>
+            </div>
+            <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed">
+              <li>Tenangkan korban dan batasi pergerakan bagian tubuh yang tergigit.</li>
+              <li>Segera bawa ke fasilitas kesehatan / rumah sakit rujukan terdekat.</li>
+              <li><strong class="text-rose-300">Jangan</strong> mengikat terlalu ketat, menyayat luka, atau menyedot racun.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: MODE MEDICAL CARE ================= -->
+    <section id="view-medical" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">Medical Care</span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-0.5">Referensi Venom, Antivenom &amp; Stok</h1>
+        </div>
+        <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium text-slate-200 inline-flex items-center gap-2 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          Kembali
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-2 border-b border-white/10 pb-3">
+        <button id="tab-btn-db" onclick="switchMedicalTab('db')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 text-slate-950 transition cursor-pointer">
+          Database Antivenom &amp; Stok
+        </button>
+        <button id="tab-btn-ai" onclick="switchMedicalTab('ai')" class="px-4 py-2 rounded-xl text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer">
+          AI Medical Consultant
+        </button>
+      </div>
+
+      <!-- Tab 1: Table -->
+      <div id="med-tab-db" class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="med-search" oninput="renderMedicalTable()" type="text" placeholder="Cari spesies, venom, atau antidot..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+          </div>
+          <span id="med-count" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="bg-white/5 text-slate-300 text-xs uppercase tracking-wider">
+              <tr>
+                <th class="p-3.5">Spesies</th>
+                <th class="p-3.5">Kategori</th>
+                <th class="p-3.5">Jenis Venom</th>
+                <th class="p-3.5">Antidot / Serum</th>
+                <th class="p-3.5">Dosis Awal</th>
+                <th class="p-3.5">Stok RS</th>
+              </tr>
+            </thead>
+            <tbody id="med-tbody" class="divide-y divide-white/10 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: AI Consultant -->
+      <div id="med-tab-ai" class="hidden glass-card rounded-2xl p-5 sm:p-6 space-y-5 max-w-3xl">
+        <div>
+          <h2 class="text-lg font-bold text-white">Asisten Panduan Klinis</h2>
+          <p class="text-sm text-slate-400">Pilih spesies dan gejala yang muncul untuk melihat ringkasan penanganan awal.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Spesies Ular</label>
+            <select id="ai-species" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Gejala Klinis</label>
+            <div id="ai-symptoms" class="space-y-1.5 text-sm text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-white/10">
+              <label class="flex items-center gap-2"><input type="checkbox" value="Perdarahan tidak berhenti" class="sym-cb rounded"> Perdarahan tidak berhenti</label>
+              <label class="flex items-center gap-2"><input type="checkbox" value="Sesak napas / ptosis" class="sym-cb rounded"> Sesak napas / kelopak mata turun</label>
+              <label class="flex items-center gap-2"><input type="checkbox" value="Bengkak / nekrosis lokal" class="sym-cb rounded"> Bengkak hebat / nekrosis jaringan</label>
+              <label class="flex items-center gap-2"><input type="checkbox" value="Nyeri ringan lokal" class="sym-cb rounded"> Nyeri lokal ringan</label>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="generateMedicalAdvice()" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
+          Tampilkan Panduan Klinis
+        </button>
+
+        <div id="ai-output" class="hidden rounded-2xl bg-slate-950/90 border border-sky-500/30 p-5 space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 4: MODE FIREFIGHTER ================= -->
+    <section id="view-firefighter" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Mode Firefighter</span>
+          <h1 class="text-2xl sm:text-3xl font-bold text-white mt-0.5">Zona Pelepasliaran &amp; SOP Evakuasi</h1>
+        </div>
+        <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium text-slate-200 inline-flex items-center gap-2 transition">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          Kembali
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        <div class="lg:col-span-3 glass-card rounded-2xl p-4">
+          <div id="release-map" class="w-full h-[420px] rounded-xl overflow-hidden z-10"></div>
+        </div>
+
+        <div id="site-list" class="lg:col-span-2 space-y-3"></div>
+      </div>
+
+      <!-- SOP Checklist -->
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-white">Checklist SOP Pelepasliaran</h2>
+          <span id="sop-progress" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300">0 / 3 Selesai</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-white/10 cursor-pointer">
+            <input type="checkbox" onchange="updateSopProgress()" class="sop-item w-4 h-4 accent-amber-400">
+            <span>1. Verifikasi spesies &amp; tingkat risiko</span>
+          </label>
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-white/10 cursor-pointer">
+            <input type="checkbox" onchange="updateSopProgress()" class="sop-item w-4 h-4 accent-amber-400">
+            <span>2. Jarak aman &ge; 5 km dari permukiman</span>
+          </label>
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-white/10 cursor-pointer">
+            <input type="checkbox" onchange="updateSopProgress()" class="sop-item w-4 h-4 accent-amber-400">
+            <span>3. Pencatatan log koordinat &amp; waktu</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="src/data.js"></script>
+  <script src="src/app.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
