@@ -56,4 +56,399 @@
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
       background: #0f172a;
       color: #f8fafc;
-      border: 1px solid rgba(2
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Navigasi Utama -->
+  <header class="glass-nav sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-2.5">
+      <button onclick="navigateTo('home')" class="flex items-center gap-3 text-left group min-w-0 cursor-pointer">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-slate-950 shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition shrink-0">
+          <i data-lucide="shield-alert" class="w-5 h-5 stroke-[2.4]"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-base sm:text-lg tracking-tight text-white leading-none truncate">SerpentGuard</span>
+            <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">BANDUNG</span>
+          </div>
+          <span class="text-[11px] text-slate-400 font-medium truncate block mt-0.5">Sistem Visi Komputer &amp; Tanggap Darurat Ular</span>
+        </div>
+      </button>
+
+      <nav class="flex items-center gap-1 sm:gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-white/10 overflow-x-auto max-w-full">
+        <button data-nav="home" onclick="navigateTo('home')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition shrink-0 cursor-pointer">Beranda</button>
+        <button data-nav="user" onclick="navigateTo('user')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition shrink-0 cursor-pointer">Deteksi Kamera</button>
+        <button data-nav="medical" onclick="navigateTo('medical')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition shrink-0 cursor-pointer">Layanan Medis</button>
+        <button data-nav="firefighter" onclick="navigateTo('firefighter')" class="nav-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white transition shrink-0 cursor-pointer">Tim Evakuasi</button>
+      </nav>
+
+      <div class="hidden xl:flex items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 text-xs font-mono font-medium px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Model Deteksi Aktif
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Pita Kontak Darurat Bandung -->
+  <div class="bg-gradient-to-r from-rose-950/60 via-slate-900/90 to-amber-950/50 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 text-rose-200">
+        <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0"></span>
+        <span><strong>Siaga Darurat Bandung Raya:</strong> Jaga jarak minimal 2 meter dan hubungi petugas berwenang.</span>
+      </div>
+      <div class="flex items-center gap-2 font-mono shrink-0">
+        <a href="tel:112" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold transition">Bandung Siaga 112</a>
+        <a href="tel:0227207113" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition">Diskar PB (022) 7207113</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- ================= TAMPILAN 1: BERANDA ================= -->
+    <section id="view-home" class="space-y-8 sm:space-y-10">
+      <div class="relative overflow-hidden rounded-3xl glass-card p-6 sm:p-10 lg:p-12">
+        <div class="absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              Platform Terintegrasi Deteksi, Medis &amp; Evakuasi • Wilayah Bandung
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.15]">
+              Identifikasi Ular Otomatis &amp; Koordinasi Penanganan Cepat
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-lg leading-relaxed max-w-2xl">
+              Sistem berbasis kecerdasan buatan untuk mengenali jenis ular secara langsung melalui kamera,
+              memberikan panduan pertolongan pertama serta rujukan serum anti bisa ular (SABU), hingga koordinasi evakuasi bersama Diskar PB Kota Bandung.
+            </p>
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button onclick="navigateTo('user')" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <span>Mulai Deteksi Sekarang</span>
+              </button>
+              <button onclick="navigateTo('firefighter')" class="px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white border border-white/15 font-semibold text-sm inline-flex items-center gap-2 transition cursor-pointer">
+                <i data-lucide="map-pin" class="w-4 h-4 text-amber-400"></i>
+                <span>Lihat Peta Posko Bandung</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-3">
+            <div class="p-4 rounded-2xl bg-slate-950/70 border border-white/10">
+              <span class="text-xs font-mono text-emerald-400 block">TEKNOLOGI DETEKSI</span>
+              <strong class="text-base sm:text-lg font-bold text-white mt-0.5 block">Deteksi Objek Langsung</strong>
+              <span class="text-xs text-slate-400">Pemindaian kamera real-time dengan kotak penanda spesies</span>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-950/70 border border-white/10">
+              <span class="text-xs font-mono text-sky-400 block">PROTOKOL ANTIVENOM</span>
+              <strong class="text-base sm:text-lg font-bold text-white mt-0.5 block">SABU Bio Farma &amp; RSHS</strong>
+              <span class="text-xs text-slate-400">Panduan klinis dan daftar rumah sakit rujukan Bandung</span>
+            </div>
+            <div class="col-span-2 lg:col-span-1 p-4 rounded-2xl bg-slate-950/70 border border-white/10">
+              <span class="text-xs font-mono text-amber-400 block">KOORDINASI LAPANGAN</span>
+              <strong class="text-base sm:text-lg font-bold text-white mt-0.5 block">Diskar PB Kota Bandung</strong>
+              <span class="text-xs text-slate-400">Titik posko penyelamatan satwa &amp; prosedur standar evakuasi</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 Kartu Modul Utama -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-emerald-400/40 transition group">
+          <div class="space-y-4">
+            <div class="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="camera" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400">Modul Masyarakat Umum</span>
+              <h2 class="text-xl font-bold text-white mt-1">Deteksi Kamera Langsung</h2>
+              <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+                Arahkan kamera ponsel atau laptop untuk mendeteksi spesies ular secara otomatis lengkap dengan panduan pertolongan pertama dan kontak darurat Bandung.
+              </p>
+            </div>
+          </div>
+          <button onclick="navigateTo('user')" class="mt-6 w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>Buka Deteksi Kamera</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+          </button>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-sky-400/40 transition group">
+          <div class="space-y-4">
+            <div class="w-12 h-12 rounded-xl bg-sky-500/15 border border-sky-500/25 text-sky-400 flex items-center justify-center">
+              <i data-lucide="stethoscope" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400">Modul Tenaga Kesehatan</span>
+              <h2 class="text-xl font-bold text-white mt-1">Layanan Medis &amp; Antivenom</h2>
+              <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+                Katalog jenis bisa ular Jawa Barat, rekomendasi pemberian serum anti bisa ular (SABU), rujukan IGD Bandung, serta asisten evaluasi gejala klinis.
+              </p>
+            </div>
+          </div>
+          <button onclick="navigateTo('medical')" class="mt-6 w-full py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>Buka Layanan Medis</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+          </button>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-amber-400/40 transition group">
+          <div class="space-y-4">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/25 text-amber-400 flex items-center justify-center">
+              <i data-lucide="flame" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="text-[11px] font-mono uppercase tracking-wider text-amber-400">Modul Penyelamatan</span>
+              <h2 class="text-xl font-bold text-white mt-1">Tim Evakuasi &amp; Damkar</h2>
+              <p class="text-sm text-slate-400 mt-2 leading-relaxed">
+                Peta lokasi posko Diskar PB Kota Bandung dan rumah sakit rujukan, navigasi rute tercepat, serta daftar periksa prosedur evakuasi lapangan.
+              </p>
+            </div>
+          </div>
+          <button onclick="navigateTo('firefighter')" class="mt-6 w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+            <span>Buka Modul Evakuasi</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-0.5 transition"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAMPILAN 2: DETEKSI KAMERA (MASYARAKAT) ================= -->
+    <section id="view-user" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-400">Modul Masyarakat Umum</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Deteksi Spesies Ular Secara Langsung</h1>
+        </div>
+        <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium text-slate-200 inline-flex items-center gap-2 transition cursor-pointer">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Kembali ke Beranda</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Area Kamera -->
+        <div class="lg:col-span-8 glass-card rounded-2xl p-4 sm:p-6 space-y-4 min-w-0">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center text-emerald-400 shrink-0">
+                <i data-lucide="video" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-white text-base">Pemindai Kamera Langsung</h2>
+                <p id="cam-status" class="text-xs font-mono text-slate-400">Status: Siaga</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 sm:flex items-center gap-2">
+              <button id="btn-start-cam" onclick="startCameraDetection()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span>Mulai Kamera</span>
+              </button>
+              <button onclick="switchCameraFacing()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer" title="Ganti kamera depan atau belakang">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                <span>Balik</span>
+              </button>
+              <button id="btn-stop-cam" onclick="stopCameraDetection()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition cursor-pointer">
+                <i data-lucide="square" class="w-4 h-4"></i>
+                <span>Stop</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-white/10 aspect-video flex items-center justify-center">
+            <video id="video-feed" class="hidden" playsinline autoplay muted></video>
+            <canvas id="canvas-overlay" class="w-full h-full object-contain"></canvas>
+            <div id="cam-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-5 space-y-2.5">
+              <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-white/10 flex items-center justify-center text-emerald-400">
+                <i data-lucide="scan-line" class="w-6 h-6"></i>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-200 max-w-md font-medium">
+                Tekan tombol <span class="text-emerald-400 font-bold">Mulai Kamera</span> untuk mengaktifkan pemindaian spesies ular secara otomatis.
+              </p>
+              <p class="text-xs text-slate-400 max-w-sm">
+                Pastikan pencahayaan cukup dan jaga jarak aman saat mengarahkan kamera.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+            <div id="detection-results" class="flex flex-wrap gap-2 min-h-[28px] items-center">
+              <span class="text-xs text-slate-400">Belum ada objek terdeteksi pada kamera.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel Darurat & Pertolongan Pertama -->
+        <div class="lg:col-span-4 space-y-5 min-w-0">
+          <div class="glass-card rounded-2xl p-5 border-rose-500/25 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 text-rose-400 font-bold">
+                <i data-lucide="phone-call" class="w-5 h-5"></i>
+                <span>Panggilan Darurat: 112</span>
+              </div>
+              <a href="tel:112" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition">Telepon</a>
+            </div>
+            <p class="text-xs text-slate-400">Kontak Posko Diskar PB &amp; Rumah Sakit Bandung:</p>
+            <ul id="emergency-list" class="space-y-2 text-sm text-slate-200"></ul>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5 border-amber-500/25 space-y-3">
+            <div class="flex items-center gap-2 text-amber-400 font-bold">
+              <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+              <span>Pertolongan Pertama Gigitan</span>
+            </div>
+            <ol class="list-decimal list-inside space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <li>Tenangkan korban dan kurangi gerakan pada bagian tubuh yang tergigit (pasang bidai).</li>
+              <li>Lepaskan cincin, jam tangan, atau pakaian ketat di area gigitan sebelum membengkak.</li>
+              <li>Segera bawa ke IGD RS rujukan SABU terdekat di Bandung (RSHS / RSUD Bandung Kiwari).</li>
+              <li><strong class="text-rose-300">Dilarang</strong> menyayat luka, menyedot bisa, mengikat terlalu kencang, atau mengompres es.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAMPILAN 3: LAYANAN MEDIS & ANTIVENOM ================= -->
+    <section id="view-medical" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono font-semibold uppercase tracking-wider text-sky-400">Modul Tenaga Kesehatan</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Referensi Bisa, Antivenom &amp; Rujukan RS</h1>
+        </div>
+        <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium text-slate-200 inline-flex items-center gap-2 transition cursor-pointer">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Kembali ke Beranda</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2 border-b border-white/10 pb-3">
+        <button id="tab-btn-db" onclick="switchMedicalTab('db')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500 text-slate-950 transition cursor-pointer">
+          Basis Data Antivenom &amp; Rujukan
+        </button>
+        <button id="tab-btn-ai" onclick="switchMedicalTab('ai')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer">
+          Asisten Panduan Klinis
+        </button>
+      </div>
+
+      <div id="med-tab-db" class="glass-card rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="med-search" oninput="renderMedicalTable()" type="text" placeholder="Cari nama spesies, jenis bisa, atau serum..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+          </div>
+          <span id="med-count" class="text-xs font-mono text-slate-400"></span>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-white/10">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="bg-white/5 text-slate-300 text-xs uppercase tracking-wider">
+              <tr>
+                <th class="p-3.5">Spesies Ular</th>
+                <th class="p-3.5">Tingkat Bahaya</th>
+                <th class="p-3.5">Jenis Bisa</th>
+                <th class="p-3.5">Antivenom / Terapi</th>
+                <th class="p-3.5">Protokol Awal</th>
+                <th class="p-3.5">Rujukan Bandung</th>
+              </tr>
+            </thead>
+            <tbody id="med-tbody" class="divide-y divide-white/10 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="med-tab-ai" class="hidden glass-card rounded-2xl p-5 sm:p-6 space-y-5 max-w-3xl">
+        <div>
+          <h2 class="text-lg font-bold text-white">Asisten Panduan Klinis Awal</h2>
+          <p class="text-sm text-slate-400">Pilih spesies ular dan gejala yang dialami pasien untuk menampilkan ringkasan penanganan.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Spesies Ular</label>
+            <select id="ai-species" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Gejala Klinis yang Muncul</label>
+            <div id="ai-symptoms" class="space-y-1.5 text-sm text-slate-300 bg-slate-950/70 p-3 rounded-xl border border-white/10">
+              <label class="flex items-center gap-2"><input type="checkbox" value="Perdarahan tidak berhenti" class="sym-cb rounded"> Perdarahan tidak berhenti</label>
+              <label class="flex items-center gap-2"><input type="checkbox" value="Sesak napas / kelopak mata turun" class="sym-cb rounded"> Sesak napas / kelopak mata turun</label>
+              <label class="flex items-center gap-2"><input type="checkbox" value="Bengkak hebat / kerusakan jaringan lokal" class="sym-cb rounded"> Bengkak hebat / kerusakan jaringan</label>
+              <label class="flex items-center gap-2"><input type="checkbox" value="Nyeri lokal ringan" class="sym-cb rounded"> Nyeri lokal ringan</label>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="generateMedicalAdvice()" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+          Tampilkan Ringkasan Klinis
+        </button>
+
+        <div id="ai-output" class="hidden rounded-2xl bg-slate-950/90 border border-sky-500/30 p-5 space-y-2 text-sm"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAMPILAN 4: TIM EVAKUASI & PEMADAM KEBAKARAN ================= -->
+    <section id="view-firefighter" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-mono font-semibold uppercase tracking-wider text-amber-400">Modul Penyelamatan</span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">Posko Diskar PB Bandung &amp; Prosedur Evakuasi</h1>
+        </div>
+        <button onclick="navigateTo('home')" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-medium text-slate-200 inline-flex items-center gap-2 transition cursor-pointer">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Kembali ke Beranda</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 glass-card rounded-2xl p-3.5 sm:p-4 min-w-0">
+          <div id="release-map" class="w-full h-[310px] sm:h-[430px] rounded-xl overflow-hidden z-10"></div>
+        </div>
+
+        <div id="site-list" class="lg:col-span-5 space-y-3 min-w-0 max-h-[460px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-white">Daftar Periksa Prosedur Evakuasi &amp; Koordinasi</h2>
+          <span id="sop-progress" class="text-xs font-mono font-semibold px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/25">0 / 3 Selesai</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm">
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-white/10 cursor-pointer hover:border-amber-500/30 transition">
+            <input type="checkbox" onchange="updateSopProgress()" class="sop-item w-4 h-4 accent-amber-400">
+            <span>1. Identifikasi spesies &amp; tingkat bahaya</span>
+          </label>
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-white/10 cursor-pointer hover:border-amber-500/30 transition">
+            <input type="checkbox" onchange="updateSopProgress()" class="sop-item w-4 h-4 accent-amber-400">
+            <span>2. Amankan satwa &amp; sterilkan area warga</span>
+          </label>
+          <label class="flex items-center gap-3 p-3.5 rounded-xl bg-slate-950/70 border border-white/10 cursor-pointer hover:border-amber-500/30 transition">
+            <input type="checkbox" onchange="updateSopProgress()" class="sop-item w-4 h-4 accent-amber-400">
+            <span>3. Koordinasi serah terima / translokasi</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-white/10 py-4 text-center text-xs text-slate-500 px-4">
+    SerpentGuard Bandung • Sistem Deteksi Spesies Ular &amp; Tanggap Darurat Wilayah Bandung, Jawa Barat, Indonesia
+  </footer>
+
+  <script src="src/data.js"></script>
+  <script src="src/app.js"></script>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
