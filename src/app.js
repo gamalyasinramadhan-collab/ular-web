@@ -2,6 +2,12 @@ let mediaStream = null;
 let facingMode = "environment";
 let bandungMapInstance = null;
 let mapMarkers = [];
+let userLocationMarker = null;
+let routeLine = null;
+let currentUserCoords = { lat: -6.9175, lng: 107.6191, isGps: false };
+let nearestFireStationIndex = 0;
+
+const RELEASE_STORAGE_KEY = "serpentguard_bandung_fire_releases_v1";
 
 // DOM Elements
 const videoEl = document.getElementById("webcamVideo");
@@ -15,10 +21,14 @@ const simSelectEl = document.getElementById("simSpeciesSelect");
 document.addEventListener("DOMContentLoaded", () => {
   initTabs();
   populateSimulationDropdown();
+  populateFireStationSelect();
   renderSpeciesCatalog(SNAKE_SPECIES_BANDUNG);
+  computeNearestFireStation();
   renderFacilityList();
+  renderReleaseLogs();
   bindCameraControls();
   bindSearchAndUpload();
+  bindReleaseForm();
 });
 
 // Tab Navigation
@@ -191,6 +201,11 @@ function updateDiagnosisCard(species, confidence) {
   const listEl = document.getElementById("resFirstAidList");
   listEl.innerHTML = species.firstAid.map((step) => `<li>${step}</li>`).join("");
 
+  const speciesInput = document.getElementById("releaseSpeciesInput");
+  if (speciesInput) {
+    speciesInput.value = species.commonName;
+  }
+
   footerMsgEl.textContent = `Terdeteksi: ${species.commonName} (${species.scientificName}) — Wilayah Rujukan Bandung.`;
 }
 
@@ -232,6 +247,106 @@ function renderSpeciesCatalog(list) {
     .join("");
 }
 
+// Haversine Distance (km)
+function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function computeNearestFireStation() {
+  let minDist = Infinity;
+  let bestIdx = 0;
+
+  BANDUNG_FACILITIES.forEach((fac, idx) => {
+    fac.distanceKm = calculateDistanceKm(currentUserCoords.lat, currentUserCoords.lng, fac.lat, fac.lng);
+    if (fac.type === "rescue" && fac.distanceKm < minDist) {
+      minDist = fac.distanceKm;
+      bestIdx = idx;
+    }
+  });
+
+  nearestFireStationIndex = bestIdx;
+  const nearestFire = BANDUNG_FACILITIES[bestIdx];
+  const originLabel = currentUserCoords.isGps ? "Lokasi GPS Anda" : "Pusat Kota Bandung";
+
+  document.getElementById("nearestFireName").textContent = nearestFire.name;
+  document.getElementById("nearestFireMeta").textContent =
+    `${nearestFire.address} • ${nearestFire.distanceKm.toFixed(2)} km dari ${originLabel}`;
+
+  const callBtn = document.getElementById("btnCallNearestFire");
+  callBtn.href = `tel:${nearestFire.phone}`;
+  callBtn.textContent = `Hubungi (${nearestFire.phoneDisplay})`;
+
+  const focusBtn = document.getElementById("btnFocusNearestFire");
+  focusBtn.onclick = () => focusFacilityAndRoute(bestIdx);
+
+  document.getElementById("resNearestFireStation").textContent = nearestFire.name;
+  document.getElementById("resFireStationNote").textContent =
+    `${nearestFire.distanceKm.toFixed(2)} km • ${nearestFire.status}`;
+
+  const stationSelect = document.getElementById("releaseStationSelect");
+  if (stationSelect) {
+    stationSelect.value = nearestFire.name;
+  }
+}
+
+function detectUserLocationAndRankFireStations() {
+  const label = document.getElementById("locationStatusLabel");
+  if (!navigator.geolocation) {
+    label.textContent = "Browser tidak mendukung GPS. Menggunakan titik acuan pusat Kota Bandung.";
+    computeNearestFireStation();
+    renderFacilityList();
+    return;
+  }
+
+  label.textContent = "Mengambil koordinat GPS Anda untuk mencari pos Damkar pelepasan terdekat...";
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      currentUserCoords = {
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude,
+        isGps: true
+      };
+      computeNearestFireStation();
+      renderFacilityList();
+      initBandungMap();
+
+      if (userLocationMarker) {
+        bandungMapInstance.removeLayer(userLocationMarker);
+      }
+      userLocationMarker = L.circleMarker([currentUserCoords.lat, currentUserCoords.lng], {
+        radius: 9,
+        fillColor: "#38bdf8",
+        color: "#090d16",
+        weight: 2,
+        fillOpacity: 1
+      })
+        .addTo(bandungMapInstance)
+        .bindPopup("<strong>Lokasi Anda Saat Ini</strong>");
+
+      focusFacilityAndRoute(nearestFireStationIndex);
+      label.textContent = `Lokasi GPS aktif (${currentUserCoords.lat.toFixed(4)}, ${currentUserCoords.lng.toFixed(4)}) • Pos Damkar terdekat diperbarui.`;
+    },
+    () => {
+      label.textContent = "Izin lokasi tidak diberikan. Jarak dihitung dari pusat Kota Bandung.";
+      computeNearestFireStation();
+      renderFacilityList();
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}
+
+function findNearestFireReleaseFromScanner() {
+  switchTab("gis");
+  detectUserLocationAndRankFireStations();
+}
+
 // Render Tab 3: Bandung GIS Map & Facilities
 function initBandungMap() {
   if (bandungMapInstance) {
@@ -239,8 +354,7 @@ function initBandungMap() {
     return;
   }
 
-  // Koordinat Pusat Kota Bandung, Jawa Barat
-  bandungMapInstance = L.map("bandungMap").setView([-6.9175, 107.6191], 12);
+  bandungMapInstance = L.map("bandungMap").setView([currentUserCoords.lat, currentUserCoords.lng], 12);
 
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; OpenStreetMap contributors • Wilayah Bandung, Indonesia",
@@ -255,7 +369,7 @@ function initBandungMap() {
       color: "#090d16",
       weight: 2,
       opacity: 1,
-      fillOpacity: 0.9
+      fillOpacity: 0.92
     }).addTo(bandungMapInstance);
 
     marker.bindPopup(`
@@ -263,7 +377,7 @@ function initBandungMap() {
         <strong class="text-sm block text-white">${fac.name}</strong>
         <span class="text-emerald-400 font-semibold block">${fac.category}</span>
         <p class="text-slate-300">${fac.address}</p>
-        <p class="font-mono text-amber-300">Telp: ${fac.phone}</p>
+        <p class="font-mono text-amber-300">Telp: ${fac.phoneDisplay} • ${(fac.distanceKm || 0).toFixed(2)} km</p>
       </div>
     `);
 
@@ -273,30 +387,129 @@ function initBandungMap() {
 
 function renderFacilityList() {
   const container = document.getElementById("facilityList");
-  container.innerHTML = BANDUNG_FACILITIES.map(
-    (fac, idx) => `
-      <div onclick="focusFacility(${idx})" class="cursor-pointer p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/40 transition">
+  container.innerHTML = BANDUNG_FACILITIES.map((fac, idx) => {
+    const isNearestFire = idx === nearestFireStationIndex && fac.type === "rescue";
+    return `
+      <div onclick="focusFacilityAndRoute(${idx})" class="cursor-pointer p-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border ${
+        isNearestFire ? "border-amber-500/70" : "border-slate-800 hover:border-emerald-500/40"
+      } transition">
         <div class="flex items-center justify-between gap-2 mb-1">
-          <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded ${
-            fac.type === "hospital"
-              ? "bg-emerald-500/15 text-emerald-400"
-              : "bg-amber-500/15 text-amber-400"
-          }">${fac.type === "hospital" ? "RUMAH SAKIT" : "DISKAR PB / DAMKAR"}</span>
-          <span class="text-[11px] font-mono text-slate-400">${fac.phone}</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded ${
+              fac.type === "hospital"
+                ? "bg-emerald-500/15 text-emerald-400"
+                : "bg-amber-500/15 text-amber-400"
+            }">${fac.type === "hospital" ? "RUMAH SAKIT" : "POS DAMKAR PELEPASAN"}</span>
+            ${
+              isNearestFire
+                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-slate-950">TERDEKAT</span>`
+                : ""
+            }
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">${(fac.distanceKm || 0).toFixed(2)} km</span>
         </div>
         <h4 class="text-sm font-bold text-white">${fac.name}</h4>
         <p class="text-xs text-slate-400 mt-0.5">${fac.address}</p>
         <p class="text-[11px] text-emerald-300 mt-1.5 font-medium">${fac.status}</p>
       </div>
-    `
-  ).join("");
+    `;
+  }).join("");
 }
 
-function focusFacility(index) {
+function focusFacilityAndRoute(index) {
   const fac = BANDUNG_FACILITIES[index];
-  if (!fac || !bandungMapInstance) return;
-  bandungMapInstance.setView([fac.lat, fac.lng], 15);
+  if (!fac) return;
+  if (!bandungMapInstance) {
+    initBandungMap();
+  }
+
+  bandungMapInstance.setView([fac.lat, fac.lng], 14);
   if (mapMarkers[index]) {
     mapMarkers[index].openPopup();
   }
+
+  if (routeLine) {
+    bandungMapInstance.removeLayer(routeLine);
+  }
+
+  routeLine = L.polyline(
+    [
+      [currentUserCoords.lat, currentUserCoords.lng],
+      [fac.lat, fac.lng]
+    ],
+    {
+      color: fac.type === "rescue" ? "#f59e0b" : "#10b981",
+      weight: 3,
+      dashArray: "6, 8"
+    }
+  ).addTo(bandungMapInstance);
+}
+
+// Fire Station Release Log (localStorage)
+function populateFireStationSelect() {
+  const select = document.getElementById("releaseStationSelect");
+  const rescueStations = BANDUNG_FACILITIES.filter((f) => f.type === "rescue");
+  select.innerHTML = rescueStations
+    .map((st) => `<option value="${st.name}">${st.name}</option>`)
+    .join("");
+}
+
+function bindReleaseForm() {
+  const form = document.getElementById("releaseLogForm");
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const station = document.getElementById("releaseStationSelect").value;
+    const species = document.getElementById("releaseSpeciesInput").value.trim();
+    const officer = document.getElementById("releaseOfficerInput").value.trim();
+    if (!station || !species || !officer) return;
+
+    const logs = getReleaseLogs();
+    logs.unshift({
+      id: Date.now(),
+      station,
+      species,
+      officer,
+      timestamp: new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })
+    });
+    localStorage.setItem(RELEASE_STORAGE_KEY, JSON.stringify(logs));
+    document.getElementById("releaseOfficerInput").value = "";
+    renderReleaseLogs();
+  });
+}
+
+function getReleaseLogs() {
+  try {
+    return JSON.parse(localStorage.getItem(RELEASE_STORAGE_KEY)) || [];
+  } catch {
+    return [];
+  }
+}
+
+function renderReleaseLogs() {
+  const container = document.getElementById("releaseHistoryList");
+  const logs = getReleaseLogs();
+  if (!logs.length) {
+    container.innerHTML = `<p class="text-slate-500">Belum ada catatan serah terima/pelepasan ke pos Damkar.</p>`;
+    return;
+  }
+
+  container.innerHTML = logs
+    .map(
+      (item) => `
+      <div class="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <strong class="text-amber-300">${item.station}</strong>
+          <span class="text-slate-200"> • Spesies: <b>${item.species}</b></span>
+          <span class="text-slate-400"> • Petugas: ${item.officer}</span>
+        </div>
+        <span class="font-mono text-[11px] text-slate-500">${item.timestamp}</span>
+      </div>
+    `
+    )
+    .join("");
+}
+
+function clearReleaseLogs() {
+  localStorage.removeItem(RELEASE_STORAGE_KEY);
+  renderReleaseLogs();
 }
