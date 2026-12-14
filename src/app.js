@@ -142,7 +142,6 @@ function bindSearchAndUpload() {
   uploadInput.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    // Preview & trigger sample analysis on uploaded photo
     const sampleMatch = SNAKE_SPECIES_BANDUNG[0];
     updateDiagnosisCard(sampleMatch, 91.8);
     footerMsgEl.textContent = `File "${file.name}" dianalisis. Menampilkan profil rujukan medis Bandung.`;
@@ -243,8 +242,8 @@ function initBandungMap() {
   // Koordinat Pusat Kota Bandung, Jawa Barat
   bandungMapInstance = L.map("bandungMap").setView([-6.9175, 107.6191], 12);
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; OpenStreetMap &copy; CARTO • Wilayah Bandung, Indonesia",
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; OpenStreetMap contributors • Wilayah Bandung, Indonesia",
     maxZoom: 19
   }).addTo(bandungMapInstance);
 
