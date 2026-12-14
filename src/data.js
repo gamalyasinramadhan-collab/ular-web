@@ -98,14 +98,63 @@ const SNAKE_SPECIES_BANDUNG = [
   }
 ];
 
-// Fasilitas Rumah Sakit Rujukan SABU & Pos Diskar PB di Kota Bandung & Bandung Raya
+// Fasilitas Pos Pemadam Kebakaran (Pelepasan & Rescue) serta RS Rujukan di Bandung Raya
 const BANDUNG_FACILITIES = [
+  {
+    name: "Mako Diskar PB Kota Bandung (Damkar Pusat)",
+    type: "rescue",
+    category: "Pos Pemadam Kebakaran Utama • Titik Pelepasan/Rescue",
+    address: "Jl. Sukabumi No. 17, Kacapiring, Kec. Batununggal, Kota Bandung",
+    phone: "0227207113",
+    phoneDisplay: "(022) 7207113",
+    lat: -6.9168,
+    lng: 107.6322,
+    releaseNotes: "Pos utama unit penyelamatan satwa liar & koordinasi translokasi aman.",
+    status: "Siaga 24 Jam • Unit Rescue & Koordinasi Pelepasan"
+  },
+  {
+    name: "UPT Diskar PB Wilayah Timur (Ujungberung)",
+    type: "rescue",
+    category: "Pos Damkar Bandung Timur • Pelepasan Terdekat Timur",
+    address: "Jl. A.H. Nasution, Cigending, Kec. Ujungberung, Kota Bandung",
+    phone: "112",
+    phoneDisplay: "112",
+    lat: -6.9135,
+    lng: 107.7024,
+    releaseNotes: "Melayani serah terima & penanganan evakuasi area Bandung Timur dan perbukitan.",
+    status: "Siaga 24 Jam • Pos Damkar Wilayah Timur"
+  },
+  {
+    name: "UPT Diskar PB Wilayah Selatan (Tegallega)",
+    type: "rescue",
+    category: "Pos Damkar Bandung Selatan • Pelepasan Terdekat Selatan",
+    address: "Jl. Astana Anyar / Kawasan Tegallega, Kota Bandung",
+    phone: "112",
+    phoneDisplay: "112",
+    lat: -6.9355,
+    lng: 107.6039,
+    releaseNotes: "Pos siaga selatan untuk penyerahan satwa hasil tangkapan aman.",
+    status: "Siaga 24 Jam • Pos Damkar Wilayah Selatan"
+  },
+  {
+    name: "UPT Diskar PB Wilayah Barat / Utara (Sukajadi)",
+    type: "rescue",
+    category: "Pos Damkar Bandung Barat-Utara • Pelepasan Terdekat",
+    address: "Jl. Sukajadi, Kec. Sukajadi, Kota Bandung",
+    phone: "112",
+    phoneDisplay: "112",
+    lat: -6.8915,
+    lng: 107.5948,
+    releaseNotes: "Pos penyangga barat & utara untuk koordinasi evakuasi dan pelepasan.",
+    status: "Siaga 24 Jam • Pos Damkar Wilayah Barat-Utara"
+  },
   {
     name: "RSUP Dr. Hasan Sadikin (RSHS) Bandung",
     type: "hospital",
     category: "RS Rujukan Utama Provinsi (SABU Lengkap)",
     address: "Jl. Pasteur No. 38, Pasteur, Kec. Sukajadi, Kota Bandung",
-    phone: "(022) 2034953",
+    phone: "0222034953",
+    phoneDisplay: "(022) 2034953",
     lat: -6.8979,
     lng: 107.5989,
     status: "IGD 24 Jam • Stok SABU Polivalen Prioritas"
@@ -115,7 +164,8 @@ const BANDUNG_FACILITIES = [
     type: "hospital",
     category: "RSUD Kota Bandung",
     address: "Jl. KH. Wahid Hasyim No. 311, Situsaeur, Kec. Bojongloa Kidul, Kota Bandung",
-    phone: "(022) 86037777",
+    phone: "02286037777",
+    phoneDisplay: "(022) 86037777",
     lat: -6.9392,
     lng: 107.5964,
     status: "IGD 24 Jam • Layanan Kegawatdaruratan"
@@ -125,7 +175,8 @@ const BANDUNG_FACILITIES = [
     type: "hospital",
     category: "RS Rujukan Bandung Utara",
     address: "Jl. Ir. H. Juanda No. 100, Lebakgede, Kec. Coblong, Kota Bandung",
-    phone: "(022) 2552000",
+    phone: "0222552000",
+    phoneDisplay: "(022) 2552000",
     lat: -6.8942,
     lng: 107.6138,
     status: "IGD 24 Jam • Penanganan Trauma & Gigitan"
@@ -135,7 +186,8 @@ const BANDUNG_FACILITIES = [
     type: "hospital",
     category: "RS Rujukan Bandung Timur",
     address: "Jl. Soekarno-Hatta No. 644, Manjahlega, Kec. Rancasari, Kota Bandung",
-    phone: "(022) 7562046",
+    phone: "0227562046",
+    phoneDisplay: "(022) 7562046",
     lat: -6.9428,
     lng: 107.6695,
     status: "IGD 24 Jam • Layanan Darurat Bandung Timur"
@@ -145,39 +197,10 @@ const BANDUNG_FACILITIES = [
     type: "hospital",
     category: "RS Rujukan Kabupaten Bandung",
     address: "Jl. Ki Astramanggala, Baleendah, Kab. Bandung",
-    phone: "(022) 5940872",
+    phone: "0225940872",
+    phoneDisplay: "(022) 5940872",
     lat: -7.0046,
     lng: 107.6258,
     status: "IGD 24 Jam • Rujukan Bandung Selatan"
-  },
-  {
-    name: "Mako Diskar PB Kota Bandung (Damkar Pusat)",
-    type: "rescue",
-    category: "Tim Rescue & Evakuasi Satwa Liar",
-    address: "Jl. Sukabumi No. 17, Kacapiring, Kec. Batununggal, Kota Bandung",
-    phone: "(022) 7207113",
-    lat: -6.9168,
-    lng: 107.6322,
-    status: "Siaga 24 Jam • Unit Penyelamatan Hewan Berbisa"
-  },
-  {
-    name: "UPT Diskar PB Wilayah Timur (Ujungberung)",
-    type: "rescue",
-    category: "Pos Evakuasi Bandung Timur",
-    address: "Jl. A.H. Nasution, Cigending, Kec. Ujungberung, Kota Bandung",
-    phone: "112",
-    lat: -6.9135,
-    lng: 107.7024,
-    status: "Siaga 24 Jam • Respon Cepat Wilayah Timur"
-  },
-  {
-    name: "UPT Diskar PB Wilayah Selatan (Tegallega)",
-    type: "rescue",
-    category: "Pos Evakuasi Bandung Selatan",
-    address: "Jl. Astana Anyar / Kawasan Tegallega, Kota Bandung",
-    phone: "112",
-    lat: -6.9355,
-    lng: 107.6039,
-    status: "Siaga 24 Jam • Respon Cepat Wilayah Selatan"
   }
 ];
