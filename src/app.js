@@ -1,299 +1,343 @@
-let mediaStream = null;
-let facingMode = "environment";
-let bandungMapInstance = null;
-let mapMarkers = [];
-
-const videoEl = document.getElementById("webcamVideo");
-const canvasEl = document.getElementById("overlayCanvas");
-const placeholderEl = document.getElementById("cameraPlaceholder");
-const statusTextEl = document.getElementById("cameraStatusText");
-const footerMsgEl = document.getElementById("detectionFooterMsg");
-const simSelectEl = document.getElementById("simSpeciesSelect");
+let videoStream = null;
+let inferTimer = null;
+let drawRafId = null;
+let lastPredictions = [];
+let leafletMap = null;
+let isInferring = false;
 
 document.addEventListener("DOMContentLoaded", () => {
-  initTabs();
-  populateSimulationDropdown();
-  renderSpeciesCatalog(SNAKE_SPECIES_BANDUNG);
-  renderFacilityList();
-  bindCameraControls();
-  bindSearchAndUpload();
+  renderEmergencyList();
+  renderMedicalTable();
+  populateAiSpeciesSelect();
+  renderReleaseSites();
+  updateActiveNav("home");
 });
 
-function switchTab(targetTab) {
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    const isActive = btn.dataset.tab === targetTab;
-    btn.classList.toggle("bg-emerald-500", isActive);
-    btn.classList.toggle("text-slate-950", isActive);
-    btn.classList.toggle("shadow", isActive);
-    btn.classList.toggle("text-slate-300", !isActive);
+function navigateTo(viewName) {
+  const views = ["home", "user", "medical", "firefighter"];
+  views.forEach((v) => {
+    const el = document.getElementById(`view-${v}`);
+    if (el) el.classList.toggle("hidden", v !== viewName);
   });
 
-  document.querySelectorAll(".tab-panel").forEach((panel) => {
-    panel.classList.add("hidden");
-    panel.classList.remove("grid", "flex");
-  });
-
-  const activePanel = document.getElementById(`tab-${targetTab}`);
-  if (activePanel) {
-    activePanel.classList.remove("hidden");
-    if (targetTab === "medical") {
-      activePanel.classList.add("flex");
-    } else {
-      activePanel.classList.add("grid");
-    }
+  if (viewName !== "user") {
+    stopCameraDetection();
   }
 
-  if (targetTab === "gis") {
-    initBandungMap();
+  if (viewName === "firefighter") {
+    setTimeout(initReleaseMap, 120);
   }
+
+  updateActiveNav(viewName);
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function initTabs() {
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+function updateActiveNav(activeView) {
+  document.querySelectorAll(".nav-btn").forEach((btn) => {
+    const isActive = btn.dataset.nav === activeView;
+    btn.className = isActive
+      ? "nav-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 transition"
+      : "nav-btn px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition";
   });
 }
 
-function bindCameraControls() {
-  document.getElementById("btnStartCam").addEventListener("click", startCamera);
-  document.getElementById("btnStopCam").addEventListener("click", stopCamera);
-  document.getElementById("btnSwitchCam").addEventListener("click", async () => {
-    facingMode = facingMode === "environment" ? "user" : "environment";
-    if (mediaStream) {
-      await startCamera();
-    }
-  });
-}
+// ================= MODE USER / CAMERA =================
+async function startCameraDetection() {
+  const video = document.getElementById("video-feed");
+  const canvas = document.getElementById("canvas-overlay");
+  const placeholder = document.getElementById("cam-placeholder");
+  const statusEl = document.getElementById("cam-status");
 
-async function startCamera() {
+  if (videoStream) return;
+
   try {
-    stopCamera(false);
-    statusTextEl.textContent = "Status: Meminta izin kamera...";
-
-    const constraints = {
-      video: { facingMode: { ideal: facingMode } },
+    statusEl.textContent = "Status: Meminta izin kamera...";
+    videoStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
       audio: false
-    };
+    });
 
-    mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-    videoEl.srcObject = mediaStream;
-    videoEl.classList.remove("hidden");
-    canvasEl.classList.remove("hidden");
-    placeholderEl.classList.add("hidden");
+    video.srcObject = videoStream;
+    await video.play();
 
-    statusTextEl.textContent = `Status: Kamera Aktif (${facingMode === "environment" ? "Belakang" : "Depan"})`;
-    footerMsgEl.textContent = "Kamera aktif. Arahkan ke objek ular atau pilih simulasi spesies.";
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    placeholder.classList.add("hidden");
+    statusEl.textContent = "Status: Kamera & Model YOLO Aktif";
+
+    drawLoop(video, canvas);
+
+    inferTimer = setInterval(() => {
+      runFrameInference(video);
+    }, 650);
   } catch (err) {
-    statusTextEl.textContent = "Status: Gagal mengakses kamera";
-    footerMsgEl.textContent = "Izin kamera ditolak, tidak didukung browser, atau perlu akses HTTPS.";
+    statusEl.textContent = `Status: Gagal mengakses kamera (${err.message})`;
   }
 }
 
-function stopCamera(resetText = true) {
-  if (mediaStream) {
-    mediaStream.getTracks().forEach((track) => track.stop());
-    mediaStream = null;
+function stopCameraDetection() {
+  if (inferTimer) {
+    clearInterval(inferTimer);
+    inferTimer = null;
   }
-  videoEl.srcObject = null;
-  videoEl.classList.add("hidden");
-  canvasEl.classList.add("hidden");
-  placeholderEl.classList.remove("hidden");
+  if (drawRafId) {
+    cancelAnimationFrame(drawRafId);
+    drawRafId = null;
+  }
+  if (videoStream) {
+    videoStream.getTracks().forEach((t) => t.stop());
+    videoStream = null;
+  }
+  lastPredictions = [];
 
-  if (resetText) {
-    statusTextEl.textContent = "Status: Siaga";
-    footerMsgEl.textContent = "Kamera dihentikan.";
+  const canvas = document.getElementById("canvas-overlay");
+  if (canvas) {
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
+
+  const placeholder = document.getElementById("cam-placeholder");
+  const statusEl = document.getElementById("cam-status");
+  if (placeholder) placeholder.classList.remove("hidden");
+  if (statusEl) statusEl.textContent = "Status: Kamera dihentikan";
 }
 
-function populateSimulationDropdown() {
-  SNAKE_SPECIES_BANDUNG.forEach((sp) => {
-    const opt = document.createElement("option");
-    opt.value = sp.id;
-    opt.textContent = `Simulasi: ${sp.commonName}`;
-    simSelectEl.appendChild(opt);
-  });
+function drawLoop(video, canvas) {
+  const ctx = canvas.getContext("2d");
 
-  simSelectEl.addEventListener("change", (e) => {
-    const selected = SNAKE_SPECIES_BANDUNG.find((item) => item.id === e.target.value);
-    if (selected) {
-      updateDiagnosisCard(selected, 94.6);
-      drawSimulatedBoundingBox(selected);
+  const render = () => {
+    if (!videoStream) return;
+    if (video.videoWidth && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
     }
-  });
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    lastPredictions.forEach((pred) => {
+      const x = pred.x - pred.width / 2;
+      const y = pred.y - pred.height / 2;
+
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, pred.width, pred.height);
+
+      const label = `${pred.class} (${Math.round(pred.confidence * 100)}%)`;
+      ctx.font = "bold 14px 'Plus Jakarta Sans', sans-serif";
+      const textWidth = ctx.measureText(label).width;
+
+      ctx.fillStyle = "#10b981";
+      ctx.fillRect(x, Math.max(0, y - 24), textWidth + 14, 24);
+
+      ctx.fillStyle = "#062016";
+      ctx.fillText(label, x + 7, Math.max(16, y - 7));
+    });
+
+    drawRafId = requestAnimationFrame(render);
+  };
+
+  drawRafId = requestAnimationFrame(render);
 }
 
-function bindSearchAndUpload() {
-  const searchInput = document.getElementById("speciesSearchInput");
-  searchInput.addEventListener("input", (e) => {
-    const q = e.target.value.toLowerCase().trim();
-    const filtered = SNAKE_SPECIES_BANDUNG.filter(
-      (s) =>
-        s.commonName.toLowerCase().includes(q) ||
-        s.scientificName.toLowerCase().includes(q) ||
-        s.venomType.toLowerCase().includes(q)
-    );
-    renderSpeciesCatalog(filtered);
-  });
+async function runFrameInference(video) {
+  if (isInferring || !videoStream || video.readyState < 2) return;
+  isInferring = true;
 
-  const uploadInput = document.getElementById("imageUploadInput");
-  uploadInput.addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const sampleMatch = SNAKE_SPECIES_BANDUNG[0];
-    updateDiagnosisCard(sampleMatch, 91.8);
-    footerMsgEl.textContent = `File "${file.name}" dianalisis. Menampilkan profil rujukan medis Bandung.`;
-  });
-}
+  try {
+    const tempCanvas = document.createElement("canvas");
+    tempCanvas.width = 416;
+    tempCanvas.height = 416;
+    const tCtx = tempCanvas.getContext("2d");
+    tCtx.drawImage(video, 0, 0, 416, 416);
 
-function drawSimulatedBoundingBox(species) {
-  if (canvasEl.classList.contains("hidden")) return;
-  const ctx = canvasEl.getContext("2d");
-  canvasEl.width = canvasEl.clientWidth;
-  canvasEl.height = canvasEl.clientHeight;
-  ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+    const base64Image = tempCanvas.toDataURL("image/jpeg", 0.75).split(",")[1];
+    const scaleX = (video.videoWidth || 640) / 416;
+    const scaleY = (video.videoHeight || 480) / 416;
 
-  const boxW = canvasEl.width * 0.52;
-  const boxH = canvasEl.height * 0.46;
-  const x = (canvasEl.width - boxW) / 2;
-  const y = (canvasEl.height - boxH) / 2;
+    const url = `${ROBOFLOW_CONFIG.modelEndpoint}?api_key=${ROBOFLOW_CONFIG.apiKey}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: base64Image
+    });
 
-  ctx.strokeStyle = species.dangerColor === "rose" ? "#f43f5e" : "#10b981";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(x, y, boxW, boxH);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
 
-  ctx.fillStyle = species.dangerColor === "rose" ? "#f43f5e" : "#10b981";
-  ctx.fillRect(x, y - 24, Math.min(boxW, 240), 24);
-  ctx.fillStyle = "#090d16";
-  ctx.font = "bold 12px 'Plus Jakarta Sans', sans-serif";
-  ctx.fillText(`${species.commonName} (94.6%)`, x + 8, y - 8);
-}
+    lastPredictions = (data.predictions || []).map((p) => ({
+      ...p,
+      x: p.x * scaleX,
+      y: p.y * scaleY,
+      width: p.width * scaleX,
+      height: p.height * scaleY
+    }));
 
-function updateDiagnosisCard(species, confidence) {
-  document.getElementById("resCommonName").textContent = species.commonName;
-  document.getElementById("resScientificName").textContent = `${species.scientificName} • Akurasi: ${confidence}%`;
-  document.getElementById("resVenomType").textContent = species.venomType;
-  document.getElementById("resAntivenom").textContent = species.antivenom;
-
-  const badge = document.getElementById("resDangerBadge");
-  badge.textContent = species.dangerLevel;
-  badge.className = "px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-bold border shrink-0 ";
-  if (species.dangerColor === "rose") {
-    badge.className += "bg-rose-500/20 text-rose-300 border-rose-500/40";
-  } else if (species.dangerColor === "amber") {
-    badge.className += "bg-amber-500/20 text-amber-300 border-amber-500/40";
-  } else {
-    badge.className += "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+    renderDetectionChips(lastPredictions);
+  } catch (_) {
+    // Abaikan error jaringan sesaat agar loop tetap berjalan
+  } finally {
+    isInferring = false;
   }
-
-  const listEl = document.getElementById("resFirstAidList");
-  listEl.innerHTML = species.firstAid.map((step) => `<li>${step}</li>`).join("");
-
-  footerMsgEl.textContent = `Terdeteksi: ${species.commonName} (${species.scientificName}) — Wilayah Rujukan Bandung.`;
 }
 
-function renderSpeciesCatalog(list) {
-  const grid = document.getElementById("speciesGrid");
-  if (!list.length) {
-    grid.innerHTML = `<p class="text-sm text-slate-400 col-span-full">Spesies tidak ditemukan dalam katalog Jawa Barat.</p>`;
+function renderDetectionChips(preds) {
+  const container = document.getElementById("detection-results");
+  if (!preds.length) {
+    container.innerHTML = `<span class="text-xs text-slate-400">Tidak ada deteksi pada frame ini.</span>`;
     return;
   }
 
-  grid.innerHTML = list
-    .map((sp) => {
-      const badgeClass =
-        sp.dangerColor === "rose"
-          ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
-          : sp.dangerColor === "amber"
-          ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
-          : "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
-
-      return `
-        <article class="rounded-xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div class="flex items-start justify-between gap-2">
-              <h3 class="font-bold text-white text-base">${sp.commonName}</h3>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border shrink-0 ${badgeClass}">${sp.dangerLevel}</span>
-            </div>
-            <p class="text-xs italic text-slate-400 mb-2">${sp.scientificName}</p>
-            <p class="text-xs text-slate-300 leading-relaxed mb-3">${sp.description}</p>
-          </div>
-          <div class="space-y-1.5 pt-2.5 border-t border-slate-800 text-xs">
-            <div><span class="text-slate-400">Jenis Bisa:</span> <span class="text-slate-200 font-semibold">${sp.venomType}</span></div>
-            <div><span class="text-slate-400">Antivenom:</span> <span class="text-emerald-400 font-semibold">${sp.antivenom}</span></div>
-            <div><span class="text-slate-400">Habitat Bandung:</span> <span class="text-slate-300">${sp.habitat}</span></div>
-          </div>
-        </article>
-      `;
-    })
+  container.innerHTML = preds
+    .map(
+      (p) => `
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+        <span>${p.class}</span>
+        <span class="text-emerald-400/80">${Math.round(p.confidence * 100)}%</span>
+      </span>`
+    )
     .join("");
 }
 
-function initBandungMap() {
-  if (bandungMapInstance) {
-    setTimeout(() => bandungMapInstance.invalidateSize(), 150);
-    return;
-  }
-
-  bandungMapInstance = L.map("bandungMap").setView([-6.9175, 107.6191], 12);
-
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    attribution: "&copy; OpenStreetMap contributors • Wilayah Bandung, Indonesia",
-    maxZoom: 19
-  }).addTo(bandungMapInstance);
-
-  BANDUNG_FACILITIES.forEach((fac, idx) => {
-    const markerColor = fac.type === "hospital" ? "#10b981" : "#f59e0b";
-    const marker = L.circleMarker([fac.lat, fac.lng], {
-      radius: 9,
-      fillColor: markerColor,
-      color: "#090d16",
-      weight: 2,
-      opacity: 1,
-      fillOpacity: 0.92
-    }).addTo(bandungMapInstance);
-
-    marker.bindPopup(`
-      <div class="text-xs space-y-1">
-        <strong class="text-sm block text-white">${fac.name}</strong>
-        <span class="text-emerald-400 font-semibold block">${fac.category}</span>
-        <p class="text-slate-300">${fac.address}</p>
-        <p class="font-mono text-amber-300">Telp: ${fac.phone}</p>
-      </div>
-    `);
-
-    mapMarkers[idx] = marker;
-  });
-}
-
-function renderFacilityList() {
-  const container = document.getElementById("facilityList");
-  container.innerHTML = BANDUNG_FACILITIES.map(
-    (fac, idx) => `
-      <div onclick="focusFacility(${idx})" class="cursor-pointer p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/40 transition">
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded ${
-            fac.type === "hospital"
-              ? "bg-emerald-500/15 text-emerald-400"
-              : "bg-amber-500/15 text-amber-400"
-          }">${fac.type === "hospital" ? "RUMAH SAKIT" : "POSKO DISKAR PB"}</span>
-          <span class="text-[11px] font-mono text-slate-400">${fac.phone}</span>
-        </div>
-        <h4 class="text-sm font-bold text-white">${fac.name}</h4>
-        <p class="text-xs text-slate-400 mt-0.5">${fac.address}</p>
-        <p class="text-[11px] text-emerald-300 mt-1.5 font-medium">${fac.status}</p>
-      </div>
-    `
+function renderEmergencyList() {
+  const ul = document.getElementById("emergency-list");
+  ul.innerHTML = EMERGENCY_CONTACTS.map(
+    (c) => `
+      <li class="flex items-center justify-between gap-2 py-1.5 border-b border-white/5 last:border-none">
+        <span class="text-slate-300 text-xs sm:text-sm">${c.name}</span>
+        <a href="tel:${c.phone.replace(/[^0-9+]/g, "")}" class="font-semibold text-emerald-400 hover:underline text-xs sm:text-sm shrink-0">${c.phone}</a>
+      </li>`
   ).join("");
 }
 
-function focusFacility(index) {
-  const fac = BANDUNG_FACILITIES[index];
-  if (!fac) return;
-  if (!bandungMapInstance) {
-    initBandungMap();
+// ================= MODE MEDICAL =================
+function switchMedicalTab(tab) {
+  const isDb = tab === "db";
+  document.getElementById("med-tab-db").classList.toggle("hidden", !isDb);
+  document.getElementById("med-tab-ai").classList.toggle("hidden", isDb);
+
+  document.getElementById("tab-btn-db").className = isDb
+    ? "px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 text-slate-950 transition cursor-pointer"
+    : "px-4 py-2 rounded-xl text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer";
+
+  document.getElementById("tab-btn-ai").className = !isDb
+    ? "px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 text-slate-950 transition cursor-pointer"
+    : "px-4 py-2 rounded-xl text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer";
+}
+
+function renderMedicalTable() {
+  const query = (document.getElementById("med-search")?.value || "").toLowerCase().trim();
+  const tbody = document.getElementById("med-tbody");
+  const countEl = document.getElementById("med-count");
+
+  const filtered = MEDICAL_DATABASE.filter((item) =>
+    Object.values(item).some((val) => String(val).toLowerCase().includes(query))
+  );
+
+  countEl.textContent = `Menampilkan ${filtered.length} dari ${MEDICAL_DATABASE.length} data`;
+
+  tbody.innerHTML = filtered
+    .map(
+      (item) => `
+      <tr class="hover:bg-white/[0.03] transition">
+        <td class="p-3.5 font-semibold text-white">${item.species}</td>
+        <td class="p-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300">${item.category}</span></td>
+        <td class="p-3.5 text-slate-300">${item.venom}</td>
+        <td class="p-3.5 text-emerald-300 font-medium">${item.antidote}</td>
+        <td class="p-3.5 text-slate-300">${item.dose}</td>
+        <td class="p-3.5 text-slate-400 text-xs">${item.stock}</td>
+      </tr>`
+    )
+    .join("");
+}
+
+function populateAiSpeciesSelect() {
+  const select = document.getElementById("ai-species");
+  select.innerHTML =
+    `<option value="">-- Pilih Spesies --</option>` +
+    MEDICAL_DATABASE.map((m) => `<option value="${m.species}">${m.species}</option>`).join("");
+}
+
+function generateMedicalAdvice() {
+  const species = document.getElementById("ai-species").value;
+  const checkedSymptoms = Array.from(document.querySelectorAll(".sym-cb:checked")).map((cb) => cb.value);
+  const out = document.getElementById("ai-output");
+
+  if (!species) {
+    out.classList.remove("hidden");
+    out.innerHTML = `<p class="text-amber-300">Silakan pilih spesies ular terlebih dahulu.</p>`;
+    return;
   }
-  bandungMapInstance.setView([fac.lat, fac.lng], 15);
-  if (mapMarkers[index]) {
-    mapMarkers[index].openPopup();
+
+  const info = MEDICAL_DATABASE.find((m) => m.species === species);
+  out.classList.remove("hidden");
+  out.innerHTML = `
+    <div class="font-bold text-white text-base">${info.species}</div>
+    <p><span class="text-slate-400">Kategori:</span> <strong class="text-sky-300">${info.category}</strong></p>
+    <p><span class="text-slate-400">Jenis Venom:</span> ${info.venom}</p>
+    <p><span class="text-slate-400">Antidot / Serum:</span> <strong class="text-emerald-300">${info.antidote}</strong></p>
+    <p><span class="text-slate-400">Dosis Awal:</span> ${info.dose}</p>
+    <p><span class="text-slate-400">Ketersediaan Stok:</span> ${info.stock}</p>
+    <p><span class="text-slate-400">Gejala Terpilih:</span> ${checkedSymptoms.length ? checkedSymptoms.join(", ") : "Tidak ada gejala dipilih"}</p>
+    <p class="text-xs text-slate-400 pt-2 border-t border-white/10">Catatan: Keputusan terapi akhir dan pemantauan anafilaksis tetap mengikuti protokol klinis dokter jaga.</p>
+  `;
+}
+
+// ================= MODE FIREFIGHTER / DISKAR PB =================
+function initReleaseMap() {
+  const mapContainer = document.getElementById("release-map");
+  if (!mapContainer) return;
+
+  if (!leafletMap) {
+    leafletMap = L.map("release-map").setView([-6.9175, 107.6191], 12);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19
+    }).addTo(leafletMap);
+
+    RELEASE_SITES.forEach((site) => {
+      L.marker([site.lat, site.lon])
+        .addTo(leafletMap)
+        .bindPopup(`<strong>${site.name}</strong><br>${site.suitableFor}<br>${site.distance}`);
+    });
+  } else {
+    leafletMap.invalidateSize();
   }
+}
+
+function focusSiteOnMap(lat, lon, name) {
+  initReleaseMap();
+  leafletMap.setView([lat, lon], 13, { animate: true });
+  L.popup().setLatLng([lat, lon]).setContent(`<strong>${name}</strong>`).openOn(leafletMap);
+}
+
+function renderReleaseSites() {
+  const container = document.getElementById("site-list");
+  container.innerHTML = RELEASE_SITES.map((site) => {
+    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lon}`;
+    return `
+      <div class="glass-card rounded-2xl p-4 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="font-bold text-white text-sm">${site.name}</h3>
+          <span class="text-xs text-amber-300 font-semibold shrink-0">${site.distance}</span>
+        </div>
+        <p class="text-xs text-slate-300"><span class="text-slate-400">Kesesuaian:</span> ${site.suitableFor}</p>
+        <p class="text-xs text-slate-400">${site.zoneStatus}</p>
+        <div class="flex items-center gap-2 pt-2">
+          <button onclick="focusSiteOnMap(${site.lat}, ${site.lon}, '${site.name.replace(/'/g, "\\'")}')"
+            class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-200 transition cursor-pointer">
+            Fokus Peta
+          </button>
+          <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
+            class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-xs font-semibold text-amber-300 transition">
+            Google Maps
+          </a>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function updateSopProgress() {
+  const checkboxes = Array.from(document.querySelectorAll(".sop-item"));
+  const checkedCount = checkboxes.filter((cb) => cb.checked).length;
+  document.getElementById("sop-progress").textContent = `${checkedCount} / ${checkboxes.length} Selesai`;
 }
