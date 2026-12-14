@@ -1,335 +1,183 @@
-let videoStream = null;
-let inferTimer = null;
-let drawRafId = null;
-let lastPredictions = [];
-let leafletMap = null;
-let isInferring = false;
-
-document.addEventListener("DOMContentLoaded", () => {
-  renderEmergencyList();
-  renderMedicalTable();
-  populateAiSpeciesSelect();
-  renderReleaseSites();
-  updateActiveNav("home");
-});
-
-function navigateTo(viewName) {
-  const views = ["home", "user", "medical", "firefighter"];
-  views.forEach((v) => {
-    const el = document.getElementById(`view-${v}`);
-    if (el) el.classList.toggle("hidden", v !== viewName);
-  });
-
-  if (viewName !== "user") {
-    stopCameraDetection();
+// Database Spesies Ular Umum di Bandung & Jawa Barat (Referensi SABU Bio Farma Indonesia)
+const SNAKE_SPECIES_BANDUNG = [
+  {
+    id: "naja-sputatrix",
+    commonName: "Ular Kobra Jawa (Sendok)",
+    scientificName: "Naja sputatrix",
+    dangerLevel: "BERBISA TINGGI (MEMATIKAN)",
+    dangerColor: "rose",
+    venomType: "Neurotoksik & Sitotoksik",
+    antivenom: "SABU Polivalen (Bio Farma) / Antivenom Naja",
+    habitat: "Pemukiman pinggiran Bandung, persawahan, kebun, selokan",
+    description: "Mampu mengembangkan tudung leher dan menyemburkan bisa ke arah mata saat terancam. Sering ditemukan di sekitar rumah warga di Bandung Timur & Selatan.",
+    firstAid: [
+      "Imobilisasi anggota tubuh yang tergigit menggunakan bidai kayu/kardus agar tidak banyak bergerak.",
+      "Jika bisa mengenai mata, segera bilas dengan air bersih mengalir selama minimal 15 menit.",
+      "Segera bawa ke IGD RSUP Dr. Hasan Sadikin (RSHS) atau RSUD Bandung Kiwari untuk pemberian SABU."
+    ]
+  },
+  {
+    id: "bungarus-candidus",
+    commonName: "Ular Weling",
+    scientificName: "Bungarus candidus",
+    dangerLevel: "BERBISA TINGGI (MEMATIKAN)",
+    dangerColor: "rose",
+    venomType: "Neurotoksik Kuat (Presinaptik & Postsinaptik)",
+    antivenom: "SABU Polivalen (Bio Farma) + Dukungan Ventilator ICU",
+    habitat: "Area lembap, dekat aliran sungai Cikapundung/Citarum, sawah",
+    description: "Memiliki pola belang hitam-putih kontras. Aktif pada malam hari (nokturnal) dan gigitannya sering kali tidak terasa nyeri pada awalnya namun memicu kelumpuhan pernapasan.",
+    firstAid: [
+      "Jangan menunggu munculnya rasa sakit; gejala kelumpuhan otot mata dan napas dapat muncul tertunda.",
+      "Lakukan pembidaian (pressure immobilization) dan segera rujuk ke RS dengan fasilitas ICU seperti RSHS Bandung.",
+      "Pantau kesadaran serta frekuensi napas korban selama perjalanan menuju IGD."
+    ]
+  },
+  {
+    id: "bungarus-fasciatus",
+    commonName: "Ular Welang",
+    scientificName: "Bungarus fasciatus",
+    dangerLevel: "BERBISA TINGGI (MEMATIKAN)",
+    dangerColor: "rose",
+    venomType: "Neurotoksik",
+    antivenom: "SABU Polivalen (Bio Farma)",
+    habitat: "Rawa, kebun, area perbukitan Bandung Utara & Selatan",
+    description: "Tubuh berpenampang segitiga dengan belang kuning-hitam melingkar penuh hingga ke perut. Umumnya pemalu pada siang hari namun sangat berbahaya jika terinjak.",
+    firstAid: [
+      "Tenangkan korban agar detak jantung tidak memacu penyebaran bisa melalui aliran limfatik.",
+      "Pasang bidai pada ekstremitas yang tergigit dan posisikan sejajar jantung.",
+      "Segera hubungi Bandung Siaga 112 atau langsung menuju IGD RS rujukan terdekat."
+    ]
+  },
+  {
+    id: "calloselasma-rhodostoma",
+    commonName: "Ular Tanah (Bandotan Puspa)",
+    scientificName: "Calloselasma rhodostoma",
+    dangerLevel: "BERBISA TINGGI",
+    dangerColor: "rose",
+    venomType: "Hemotoksik (Gangguan Pembekuan Darah)",
+    antivenom: "SABU Polivalen (Bio Farma Bandung)",
+    habitat: "Serasah daun kering, kebun teh/kopi, hutan pinus Lembang & Ciwidey",
+    description: "Berkamuflase sangat baik di atas daun kering dengan pola segitiga cokelat gelap. Salah satu penyebab utama kasus gigitan ular di perkebunan Jawa Barat.",
+    firstAid: [
+      "Jaga bagian tubuh yang tergigit tetap diam dan jangan ditekan atau disayat.",
+      "Lepaskan cincin/gelang karena gigitan memicu pembengkakan hebat dan perdarahan lokal.",
+      "Bawa segera ke IGD rumah sakit rujukan untuk pemeriksaan pembekuan darah (WBCT) dan pemberian SABU."
+    ]
+  },
+  {
+    id: "trimeresurus-albolabris",
+    commonName: "Ular Hijau Ekor Merah (Bangkai Laut)",
+    scientificName: "Trimeresurus albolabris",
+    dangerLevel: "BERBISA MENENGAH–TINGGI",
+    dangerColor: "amber",
+    venomType: "Hemotoksik",
+    antivenom: "Observasi Medis & Terapi Suportif / SABU Sesuai Indikasi Dokter",
+    habitat: "Pepohonan, semak belukar, taman rumah di kawasan Dago, Lembang, Ciumbuleuit",
+    description: "Berwarna hijau cerah dengan ujung ekor kemerahan. Sering bertengger di dahan rendah sehingga berisiko menggigit tangan atau wajah saat berkebun.",
+    firstAid: [
+      "Cuci lembut area sekitar luka dengan air mengalir tanpa digosok keras.",
+      "Imobilisasi bagian tubuh yang tergigit dan hindari konsumsi obat pereda nyeri pengencer darah (aspirin/ibuprofen).",
+      "Periksakan segera ke IGD rumah sakit untuk pemantauan pembengkakan dan profil koagulasi."
+    ]
+  },
+  {
+    id: "malayopython-reticulatus",
+    commonName: "Ular Sanca Kembang (Piton)",
+    scientificName: "Malayopython reticulatus",
+    dangerLevel: "TIDAK BERBISA (LILITAN KUAT)",
+    dangerColor: "emerald",
+    venomType: "Non-Venomous (Tidak Berbisa)",
+    antivenom: "Tidak Memerlukan Antivenom (Perawatan Luka & Anti-Tetanus)",
+    habitat: "Gorong-gorong perkotaan Bandung, sungai, plafon rumah, kandang ternak",
+    description: "Tidak memiliki bisa, namun ukuran besarnya memiliki kekuatan lilitan dan gigitan gigi melengkung ke dalam yang dapat menyebabkan robekan jaringan.",
+    firstAid: [
+      "Jika terjadi lilitan, lepaskan mulai dari bagian ujung ekor ular terlebih dahulu, jangan menarik bagian kepala.",
+      "Bersihkan luka gigitan dengan antiseptik dan periksakan ke fasilitas kesehatan untuk pencegahan infeksi/tetanus.",
+      "Hubungi Diskar PB Kota Bandung (022) 7207113 untuk evakuasi ular berukuran besar."
+    ]
   }
+];
 
-  if (viewName === "firefighter") {
-    setTimeout(initReleaseMap, 120);
+// Fasilitas Rumah Sakit Rujukan SABU & Pos Diskar PB di Kota Bandung & Bandung Raya
+const BANDUNG_FACILITIES = [
+  {
+    name: "RSUP Dr. Hasan Sadikin (RSHS) Bandung",
+    type: "hospital",
+    category: "RS Rujukan Utama Provinsi (SABU Lengkap)",
+    address: "Jl. Pasteur No. 38, Pasteur, Kec. Sukajadi, Kota Bandung",
+    phone: "(022) 2034953",
+    lat: -6.8979,
+    lng: 107.5989,
+    status: "IGD 24 Jam • Stok SABU Polivalen Prioritas"
+  },
+  {
+    name: "RSUD Bandung Kiwari",
+    type: "hospital",
+    category: "RSUD Kota Bandung",
+    address: "Jl. KH. Wahid Hasyim No. 311, Situsaeur, Kec. Bojongloa Kidul, Kota Bandung",
+    phone: "(022) 86037777",
+    lat: -6.9392,
+    lng: 107.5964,
+    status: "IGD 24 Jam • Layanan Kegawatdaruratan"
+  },
+  {
+    name: "RS Santo Borromeus",
+    type: "hospital",
+    category: "RS Rujukan Bandung Utara",
+    address: "Jl. Ir. H. Juanda No. 100, Lebakgede, Kec. Coblong, Kota Bandung",
+    phone: "(022) 2552000",
+    lat: -6.8942,
+    lng: 107.6138,
+    status: "IGD 24 Jam • Penanganan Trauma & Gigitan"
+  },
+  {
+    name: "RS Al Islam Bandung",
+    type: "hospital",
+    category: "RS Rujukan Bandung Timur",
+    address: "Jl. Soekarno-Hatta No. 644, Manjahlega, Kec. Rancasari, Kota Bandung",
+    phone: "(022) 7562046",
+    lat: -6.9428,
+    lng: 107.6695,
+    status: "IGD 24 Jam • Layanan Darurat Bandung Timur"
+  },
+  {
+    name: "RSUD Al Ihsan Provinsi Jawa Barat",
+    type: "hospital",
+    category: "RS Rujukan Kabupaten Bandung",
+    address: "Jl. Ki Astramanggala, Baleendah, Kab. Bandung",
+    phone: "(022) 5940872",
+    lat: -7.0046,
+    lng: 107.6258,
+    status: "IGD 24 Jam • Rujukan Bandung Selatan"
+  },
+  {
+    name: "Mako Diskar PB Kota Bandung (Damkar Pusat)",
+    type: "rescue",
+    category: "Tim Rescue & Evakuasi Satwa Liar",
+    address: "Jl. Sukabumi No. 17, Kacapiring, Kec. Batununggal, Kota Bandung",
+    phone: "(022) 7207113",
+    lat: -6.9168,
+    lng: 107.6322,
+    status: "Siaga 24 Jam • Unit Penyelamatan Hewan Berbisa"
+  },
+  {
+    name: "UPT Diskar PB Wilayah Timur (Ujungberung)",
+    type: "rescue",
+    category: "Pos Evakuasi Bandung Timur",
+    address: "Jl. A.H. Nasution, Cigending, Kec. Ujungberung, Kota Bandung",
+    phone: "112",
+    lat: -6.9135,
+    lng: 107.7024,
+    status: "Siaga 24 Jam • Respon Cepat Wilayah Timur"
+  },
+  {
+    name: "UPT Diskar PB Wilayah Selatan (Tegallega)",
+    type: "rescue",
+    category: "Pos Evakuasi Bandung Selatan",
+    address: "Jl. Astana Anyar / Kawasan Tegallega, Kota Bandung",
+    phone: "112",
+    lat: -6.9355,
+    lng: 107.6039,
+    status: "Siaga 24 Jam • Respon Cepat Wilayah Selatan"
   }
-
-  updateActiveNav(viewName);
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
-
-function updateActiveNav(activeView) {
-  document.querySelectorAll(".nav-btn").forEach((btn) => {
-    const isActive = btn.dataset.nav === activeView;
-    btn.className = isActive
-      ? "nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/20 transition"
-      : "nav-btn px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition";
-  });
-}
-
-// ================= MODE USER / CAMERA =================
-async function startCameraDetection() {
-  const video = document.getElementById("video-feed");
-  const canvas = document.getElementById("canvas-overlay");
-  const placeholder = document.getElementById("cam-placeholder");
-  const statusEl = document.getElementById("cam-status");
-
-  if (videoStream) return;
-
-  try {
-    statusEl.textContent = "Status: Meminta izin kamera...";
-    videoStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 480 } },
-      audio: false
-    });
-
-    video.srcObject = videoStream;
-    await video.play();
-
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    placeholder.classList.add("hidden");
-
-    drawLoop(video, canvas);
-
-    inferTimer = setInterval(() => {
-      runFrameInference(video);
-    }, 650);
-  } catch (err) {
-    statusEl.textContent = `Status: Gagal mengakses kamera (${err.message})`;
-  }
-}
-
-function stopCameraDetection() {
-  if (inferTimer) {
-    clearInterval(inferTimer);
-    inferTimer = null;
-  }
-  if (drawRafId) {
-    cancelAnimationFrame(drawRafId);
-    drawRafId = null;
-  }
-  if (videoStream) {
-    videoStream.getTracks().forEach((t) => t.stop());
-    videoStream = null;
-  }
-  lastPredictions = [];
-
-  const placeholder = document.getElementById("cam-placeholder");
-  const statusEl = document.getElementById("cam-status");
-  if (placeholder) placeholder.classList.remove("hidden");
-  if (statusEl) statusEl.textContent = "Status: Kamera dihentikan";
-}
-
-function drawLoop(video, canvas) {
-  const ctx = canvas.getContext("2d");
-
-  const render = () => {
-    if (!videoStream) return;
-    if (video.videoWidth && (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)) {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-    }
-
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-    lastPredictions.forEach((pred) => {
-      const x = pred.x - pred.width / 2;
-      const y = pred.y - pred.height / 2;
-
-      ctx.strokeStyle = "#10b981";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(x, y, pred.width, pred.height);
-
-      const label = `${pred.class} (${Math.round(pred.confidence * 100)}%)`;
-      ctx.font = "bold 14px 'Plus Jakarta Sans', sans-serif";
-      const textWidth = ctx.measureText(label).width;
-
-      ctx.fillStyle = "#10b981";
-      ctx.fillRect(x, Math.max(0, y - 24), textWidth + 14, 24);
-
-      ctx.fillStyle = "#062016";
-      ctx.fillText(label, x + 7, Math.max(16, y - 7));
-    });
-
-    drawRafId = requestAnimationFrame(render);
-  };
-
-  drawRafId = requestAnimationFrame(render);
-}
-
-async function runFrameInference(video) {
-  if (isInferring || !videoStream || video.readyState < 2) return;
-  isInferring = true;
-
-  try {
-    const tempCanvas = document.createElement("canvas");
-    tempCanvas.width = 416;
-    tempCanvas.height = 416;
-    const tCtx = tempCanvas.getContext("2d");
-    tCtx.drawImage(video, 0, 0, 416, 416);
-
-    const base64Image = tempCanvas.toDataURL("image/jpeg", 0.75).split(",")[1];
-    const scaleX = (video.videoWidth || 640) / 416;
-    const scaleY = (video.videoHeight || 480) / 416;
-
-    const url = `${ROBOFLOW_CONFIG.modelEndpoint}?api_key=${ROBOFLOW_CONFIG.apiKey}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: base64Image
-    });
-
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-
-    lastPredictions = (data.predictions || []).map((p) => ({
-      ...p,
-      x: p.x * scaleX,
-      y: p.y * scaleY,
-      width: p.width * scaleX,
-      height: p.height * scaleY
-    }));
-
-    renderDetectionChips(lastPredictions);
-  } catch (_) {
-    // Abaikan error jaringan sesaat agar loop tetap berjalan
-  } finally {
-    isInferring = false;
-  }
-}
-
-function renderDetectionChips(preds) {
-  const container = document.getElementById("detection-results");
-  if (!preds.length) {
-    container.innerHTML = `<span class="text-xs text-slate-400">Tidak ada deteksi pada frame ini.</span>`;
-    return;
-  }
-
-  container.innerHTML = preds
-    .map(
-      (p) => `
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-        <span>${p.class}</span>
-        <span class="text-emerald-400/80">${Math.round(p.confidence * 100)}%</span>
-      </span>`
-    )
-    .join("");
-}
-
-function renderEmergencyList() {
-  const ul = document.getElementById("emergency-list");
-  ul.innerHTML = EMERGENCY_CONTACTS.map(
-    (c) => `
-      <li class="flex items-center justify-between py-1.5 border-b border-white/5 last:border-none">
-        <span class="text-slate-300">${c.name}</span>
-        <a href="tel:${c.phone.replace(/\s+/g, "")}" class="font-semibold text-emerald-400 hover:underline">${c.phone}</a>
-      </li>`
-  ).join("");
-}
-
-// ================= MODE MEDICAL =================
-function switchMedicalTab(tab) {
-  const isDb = tab === "db";
-  document.getElementById("med-tab-db").classList.toggle("hidden", !isDb);
-  document.getElementById("med-tab-ai").classList.toggle("hidden", isDb);
-
-  document.getElementById("tab-btn-db").className = isDb
-    ? "px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 text-slate-950 transition cursor-pointer"
-    : "px-4 py-2 rounded-xl text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer";
-
-  document.getElementById("tab-btn-ai").className = !isDb
-    ? "px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 text-slate-950 transition cursor-pointer"
-    : "px-4 py-2 rounded-xl text-sm font-semibold bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer";
-}
-
-function renderMedicalTable() {
-  const query = (document.getElementById("med-search")?.value || "").toLowerCase().trim();
-  const tbody = document.getElementById("med-tbody");
-  const countEl = document.getElementById("med-count");
-
-  const filtered = MEDICAL_DATABASE.filter((item) =>
-    Object.values(item).some((val) => String(val).toLowerCase().includes(query))
-  );
-
-  countEl.textContent = `Menampilkan ${filtered.length} dari ${MEDICAL_DATABASE.length} data`;
-
-  tbody.innerHTML = filtered
-    .map(
-      (item) => `
-      <tr class="hover:bg-white/[0.03] transition">
-        <td class="p-3.5 font-semibold text-white">${item.species}</td>
-        <td class="p-3.5"><span class="px-2.5 py-1 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300">${item.category}</span></td>
-        <td class="p-3.5 text-slate-300">${item.venom}</td>
-        <td class="p-3.5 text-emerald-300 font-medium">${item.antidote}</td>
-        <td class="p-3.5 text-slate-300">${item.dose}</td>
-        <td class="p-3.5 text-slate-400 text-xs">${item.stock}</td>
-      </tr>`
-    )
-    .join("");
-}
-
-function populateAiSpeciesSelect() {
-  const select = document.getElementById("ai-species");
-  select.innerHTML =
-    `<option value="">-- Pilih Spesies --</option>` +
-    MEDICAL_DATABASE.map((m) => `<option value="${m.species}">${m.species}</option>`).join("");
-}
-
-function generateMedicalAdvice() {
-  const species = document.getElementById("ai-species").value;
-  const checkedSymptoms = Array.from(document.querySelectorAll(".sym-cb:checked")).map((cb) => cb.value);
-  const out = document.getElementById("ai-output");
-
-  if (!species) {
-    out.classList.remove("hidden");
-    out.innerHTML = `<p class="text-amber-300">Silakan pilih spesies ular terlebih dahulu.</p>`;
-    return;
-  }
-
-  const info = MEDICAL_DATABASE.find((m) => m.species === species);
-  out.classList.remove("hidden");
-  out.innerHTML = `
-    <div class="font-bold text-white text-base">${info.species}</div>
-    <p><span class="text-slate-400">Kategori:</span> <strong class="text-sky-300">${info.category}</strong></p>
-    <p><span class="text-slate-400">Jenis Venom:</span> ${info.venom}</p>
-    <p><span class="text-slate-400">Antidot / Serum:</span> <strong class="text-emerald-300">${info.antidote}</strong></p>
-    <p><span class="text-slate-400">Dosis Awal:</span> ${info.dose}</p>
-    <p><span class="text-slate-400">Ketersediaan Stok:</span> ${info.stock}</p>
-    <p><span class="text-slate-400">Gejala Terpilih:</span> ${checkedSymptoms.length ? checkedSymptoms.join(", ") : "Tidak ada gejala dipilih"}</p>
-    <p class="text-xs text-slate-400 pt-2 border-t border-white/10">Catatan: Keputusan terapi akhir dan pemantauan anafilaksis tetap mengikuti protokol klinis dokter jaga.</p>
-  `;
-}
-
-// ================= MODE FIREFIGHTER =================
-function initReleaseMap() {
-  const mapContainer = document.getElementById("release-map");
-  if (!mapContainer) return;
-
-  if (!leafletMap) {
-    leafletMap = L.map("release-map").setView([5.35, 100.32], 10);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors"
-    }).addTo(leafletMap);
-
-    RELEASE_SITES.forEach((site) => {
-      L.marker([site.lat, site.lon])
-        .addTo(leafletMap)
-        .bindPopup(`<strong>${site.name}</strong><br>${site.suitableFor}<br>${site.distance}`);
-    });
-  } else {
-    leafletMap.invalidateSize();
-  }
-}
-
-function focusSiteOnMap(lat, lon, name) {
-  initReleaseMap();
-  leafletMap.setView([lat, lon], 12, { animate: true });
-  L.popup().setLatLng([lat, lon]).setContent(`<strong>${name}</strong>`).openOn(leafletMap);
-}
-
-function renderReleaseSites() {
-  const container = document.getElementById("site-list");
-  container.innerHTML = RELEASE_SITES.map((site) => {
-    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${site.lat},${site.lon}`;
-    return `
-      <div class="glass-card rounded-2xl p-4 space-y-2">
-        <div class="flex items-start justify-between gap-2">
-          <h3 class="font-bold text-white text-sm">${site.name}</h3>
-          <span class="text-xs text-amber-300 font-semibold shrink-0">${site.distance}</span>
-        </div>
-        <p class="text-xs text-slate-300"><span class="text-slate-400">Kesesuaian:</span> ${site.suitableFor}</p>
-        <p class="text-xs text-slate-400">${site.zoneStatus}</p>
-        <div class="flex items-center gap-2 pt-2">
-          <button onclick="focusSiteOnMap(${site.lat}, ${site.lon}, '${site.name.replace(/'/g, "\\'")}')"
-            class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-medium text-slate-200 transition cursor-pointer">
-            Fokus Peta
-          </button>
-          <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer"
-            class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-xs font-semibold text-amber-300 transition">
-            Google Maps
-          </a>
-        </div>
-      </div>`;
-  }).join("");
-}
-
-function updateSopProgress() {
-  const checkboxes = Array.from(document.querySelectorAll(".sop-item"));
-  const checkedCount = checkboxes.filter((cb) => cb.checked).length;
-  document.getElementById("sop-progress").textContent = `${checkedCount} / ${checkboxes.length} Selesai`;
-}
+];
