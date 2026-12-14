@@ -44,6 +44,9 @@
       border-radius: 0.85rem;
       z-index: 1;
     }
+    .leaflet-tile-pane {
+      filter: brightness(0.72) contrast(1.15) hue-rotate(180deg) invert(100%) saturate(0.65);
+    }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
       background: #111827;
       color: #f8fafc;
@@ -135,7 +138,7 @@
           </div>
         </div>
 
-        <!-- Centered Viewport Container (Fixes cropped overlay text) -->
+        <!-- Centered Viewport Container -->
         <div class="relative w-full aspect-video min-h-[290px] sm:min-h-[360px] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center">
           <video id="webcamVideo" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
           <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none hidden"></canvas>
